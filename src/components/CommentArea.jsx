@@ -2,8 +2,9 @@
 import { Component } from 'react';
 
 // Componenti di React Bootstrap: Form per il form della recensione,
-// ListGroup per la lista delle recensioni, Button e Spinner per il pulsante di invio.
-import { Button, Form, ListGroup, Spinner } from 'react-bootstrap';
+// ListGroup per la lista delle recensioni, Button e Spinner per il pulsante di invio,
+// Alert per il messaggio di conferma.
+import { Alert, Button, Form, ListGroup, Spinner } from 'react-bootstrap';
 
 // Le tre impostazioni dell'API, dal file config.js (export con nome, quindi tra graffe).
 import { COMMENTS_URL, TOKEN, authHeaders } from '../config';
@@ -25,6 +26,7 @@ class CommentArea extends Component {
         comment: '',       // il testo scritto nel form (input controllato, capitolo 28)
         rate: '5',         // il voto scelto nella select: è una stringa, come ogni valore di una select
         isSending: false,  // true mentre la POST è in corso: disabilita il pulsante "Invia"
+        successMessage: null, // messaggio verde dopo una recensione salvata (null = nessun messaggio)
     };
 
     // Il controller per annullare la GET in corso (capitolo 29.6). All'inizio non c'è.
@@ -86,7 +88,8 @@ class CommentArea extends Component {
         // Senza preventDefault il browser ricaricherebbe la pagina all'invio del form.
         e.preventDefault();
 
-        this.setState({ isSending: true, fetchError: null });
+        // All'inizio di ogni invio cancelliamo errori e conferme della volta precedente.
+        this.setState({ isSending: true, fetchError: null, successMessage: null });
         try {
             const response = await fetch(COMMENTS_URL, {
                 method: 'POST',
@@ -105,11 +108,13 @@ class CommentArea extends Component {
             const saved = await response.json();
             // Lo stato non si modifica con push: creiamo un nuovo array con lo spread.
             // Usiamo la forma con la funzione (prevState) perché il nuovo array dipende da quello vecchio.
-            // Nello stesso setState svuotiamo il form, pronto per una nuova recensione.
+            // Nello stesso setState svuotiamo il form, pronto per una nuova recensione,
+            // e mettiamo il messaggio di conferma (come la conferma della prenotazione a lezione).
             this.setState((prevState) => ({
                 comments: [...prevState.comments, saved],
                 comment: '',
                 rate: '5',
+                successMessage: 'Recensione aggiunta!',
             }));
         } catch (err) {
             this.setState({ fetchError: err.message });
@@ -121,7 +126,12 @@ class CommentArea extends Component {
 
     // DELETE: elimina una recensione. Riceve l'_id della recensione (l'id dei database delle API Strive School).
     deleteComment = async (commentId) => {
-        this.setState({ fetchError: null });
+        // Chiediamo conferma prima di cancellare: l'API è condivisa con tutta la classe.
+        // window.confirm mostra la finestra del browser con OK e Annulla:
+        // restituisce true con OK, false con Annulla. Con Annulla usciamo senza fare niente.
+        if (!window.confirm('Vuoi davvero eliminare questa recensione?')) return;
+
+        this.setState({ fetchError: null, successMessage: null });
         try {
             const response = await fetch(COMMENTS_URL + commentId, {
                 method: 'DELETE',
@@ -143,7 +153,7 @@ class CommentArea extends Component {
 
     render() {
         // Destructuring dello stato: scriviamo "comments" invece di "this.state.comments".
-        const { comments, isLoading, fetchError, comment, rate, isSending } = this.state;
+        const { comments, isLoading, fetchError, comment, rate, isSending, successMessage } = this.state;
 
         return (
             <>
@@ -153,8 +163,18 @@ class CommentArea extends Component {
                 {isLoading && <Loading />}
 
                 {/* 2. Errore: null è falsy, quindi l'avviso compare solo se c'è un messaggio.
-                    Il messaggio passa al figlio ErrorAlert come prop. */}
-                {fetchError && <ErrorAlert message={fetchError} />}
+                    Il messaggio passa al figlio ErrorAlert come prop.
+                    Tra i tag mettiamo il pulsante "Riprova" (arriva a ErrorAlert come children):
+                    ricarica le recensioni dal server. getComments azzera l'errore all'inizio,
+                    quindi se questa volta va bene l'avviso sparisce da solo.
+                    onClick={this.getComments} senza parentesi: passiamo la funzione, non la chiamiamo. */}
+                {fetchError && (
+                    <ErrorAlert message={fetchError}>
+                        <Button variant='outline-danger' size='sm' onClick={this.getComments}>
+                            Riprova
+                        </Button>
+                    </ErrorAlert>
+                )}
 
                 {/* 3a. Dati arrivati ma lista vuota: un testo è meglio di uno spazio bianco.
                     Non lo mostriamo durante il caricamento né in caso di errore. */}
@@ -194,6 +214,14 @@ class CommentArea extends Component {
                     </ListGroup>
                 )}
 
+                {/* Conferma dopo il salvataggio: compare solo se successMessage non è null.
+                    dismissible aggiunge la X; onClose la chiude rimettendo successMessage a null. */}
+                {successMessage && (
+                    <Alert variant='success' dismissible onClose={() => this.setState({ successMessage: null })}>
+                        {successMessage}
+                    </Alert>
+                )}
+
                 {/* ===== FORM PER UNA NUOVA RECENSIONE =====
                     onSubmit sul Form: si invia sia cliccando "Invia" sia premendo Invio. */}
                 <Form onSubmit={this.addComment}>
@@ -226,8 +254,10 @@ class CommentArea extends Component {
                     </Form.Group>
 
                     {/* Mentre la POST è in corso il pulsante è disabilitato e mostra uno spinner piccolo,
-                        così non si può inviare due volte (come il form della lezione). */}
-                    <Button type='submit' variant='dark' disabled={isSending}>
+                        così non si può inviare due volte (come il form della lezione).
+                        È disabilitato anche se il campo è vuoto: trim() toglie gli spazi all'inizio e alla fine,
+                        così una recensione fatta solo di spazi non conta come scritta. */}
+                    <Button type='submit' variant='dark' disabled={isSending || comment.trim() === ''}>
                         {isSending ? (
                             <>
                                 <Spinner animation='border' size='sm' role='status' className='me-2' />

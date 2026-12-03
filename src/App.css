@@ -1,0 +1,67 @@
+/* ===== CARD DEI LIBRI =====
+   La classe book-card è assegnata alle card in Catalog.jsx. */
+
+/* transition: quando transform e box-shadow cambiano, il cambiamento dura 200ms invece di essere istantaneo
+   (capitolo 16). ease-out: parte veloce e rallenta alla fine. */
+.book-card {
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+/* Al passaggio del mouse (:hover) o quando la card ha il focus da tastiera (:focus-visible)
+   la card sale di 4px e prende un'ombra morbida.
+   :focus-visible scatta solo con la tastiera, non quando si clicca con il mouse. */
+.book-card:hover,
+.book-card:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+/* Con la tastiera serve anche un contorno ben visibile, per capire su quale card si è (accessibilità).
+   var(--bs-primary) è il blu di Bootstrap, lo stesso della card selezionata. */
+.book-card:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+/* ===== TITOLI TAGLIATI A 2 RIGHE =====
+   Bootstrap ha solo text-truncate, che taglia a UNA riga: per due righe serve questo CSS.
+   - display: -webkit-box e -webkit-box-orient: vertical preparano il "contenitore a righe";
+   - -webkit-line-clamp: 2 tiene solo le prime 2 righe e aggiunge i puntini (…) alla fine;
+   - line-clamp: 2 è la versione standard della stessa proprietà, per i browser che la supportano;
+   - overflow: hidden nasconde il resto del testo.
+   Il titolo completo si vede passando il mouse (attributo title) e nella modale. */
+.book-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* ===== MENO MOVIMENTO PER CHI LO CHIEDE =====
+   Se nel sistema operativo è attiva l'opzione "riduci movimento" (capitolo 16),
+   la card non si sposta e non c'è animazione: resta solo l'ombra. */
+@media (prefers-reduced-motion: reduce) {
+  .book-card {
+    transition: none;
+  }
+
+  .book-card:hover,
+  .book-card:focus-visible {
+    transform: none;
+  }
+}
+
+/* ===== BARRA DEI FILTRI FISSA =====
+   La classe filters-bar è assegnata in Catalog.jsx alla barra con ricerca, prezzo, ordinamento e contatore.
+   Le card hanno ombra e bordo che sporgono un po' ai lati: una barra larga quanto il contenitore
+   non riuscirebbe a coprirli mentre scorrono sotto.
+   - margin-inline negativo: la barra si allarga di 0.75rem a destra e a sinistra;
+   - padding-inline: rimette lo stesso spazio all'interno, così il contenuto resta allineato dov'era.
+   0.75rem è esattamente il padding laterale del Container di Bootstrap: su mobile la barra arriva
+   fino ai bordi dello schermo senza far scorrere la pagina in orizzontale.
+   (Bootstrap avrebbe le classi di margine negativo come mx-n3, ma sono disattivate di default.) */
+.filters-bar {
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+}
