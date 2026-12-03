@@ -8,7 +8,10 @@ import { Component } from 'react';
 
 // I componenti di React Bootstrap che usiamo in questo file.
 // Form contiene Form.Group, Form.Label, Form.Control e Form.Select.
-import { Button, ButtonGroup, Card, Col, Form, Row } from 'react-bootstrap';
+import { Button, ButtonGroup, Card, Col, Form, Modal, Row } from 'react-bootstrap';
+
+// L'area delle recensioni, mostrata dentro la modale.
+import CommentArea from './CommentArea';
 
 // Formattatore per i prezzi in euro, nel formato italiano (es. 9,59 €).
 // Lo creiamo una volta sola fuori dal componente, così non viene ricreato a ogni render.
@@ -25,12 +28,18 @@ class Catalog extends Component {
         order: 'title', // ordinamento scelto: 'title' (A-Z), 'asc' (prezzo crescente), 'desc' (prezzo decrescente)
         search: '',     // il testo scritto nel campo di ricerca ('' = nessuna ricerca)
         maxPrice: '',   // il prezzo massimo scelto nella select ('' = "Tutti", nessun limite)
+        selected: null,     // asin del libro cliccato (null = nessun libro selezionato)
+        showReviews: false, // true quando la modale delle recensioni è aperta
     };
 
     render() {
         // Destructuring: tiriamo fuori i tre valori dallo stato,
         // così sotto scriviamo "order" invece di "this.state.order".
-        const { order, search, maxPrice } = this.state;
+        const { order, search, maxPrice, selected, showReviews } = this.state;
+
+        // Il libro selezionato, per scriverne il titolo nella modale.
+        // find restituisce il primo libro con quell'asin (undefined se selected è null).
+        const selectedBook = fantasy.find((book) => book.asin === selected);
 
         // Calcoliamo la lista dei libri da mostrare partendo dall'array completo.
         // filter e toSorted NON modificano "fantasy": ognuno restituisce un array nuovo,
@@ -139,8 +148,16 @@ class Catalog extends Component {
 
                 {/* ===== CONTATORE =====
                     books è l'array GIÀ filtrato: la sua lunghezza è il numero di libri trovati,
-                    e si aggiorna da solo a ogni ricerca o cambio di prezzo. */}
-                <p className='small text-secondary'>{books.length} libri trovati</p>
+                    e si aggiorna da solo a ogni ricerca o cambio di prezzo.
+                    Sulla stessa riga, a destra, l'indicazione per aprire le recensioni.
+                    - d-flex + justify-content-between: contatore a sinistra, messaggio a destra;
+                    - flex-wrap: su schermi stretti il messaggio va a capo sotto il contatore;
+                    - column-gap-3: spazio tra i due testi quando stanno sulla stessa riga;
+                    - mb-3: margine sotto la riga (i due <p> hanno mb-0, il margine lo dà il contenitore). */}
+                <div className='d-flex justify-content-between flex-wrap column-gap-3 small text-secondary mb-3'>
+                    <p className='mb-0'>{books.length} libri trovati</p>
+                    <p className='mb-0'>Clicca su un libro per leggere o scrivere una recensione</p>
+                </div>
 
                 {/* ===== GRIGLIA DELLE CARD =====
                     map trasforma ogni libro dell'array in una colonna con dentro una Card.
@@ -150,8 +167,20 @@ class Catalog extends Component {
                 <Row className='g-3'>
                     {books.map((book) => (
                         <Col sm={12} md={6} lg={4} xl={3} key={book.asin}>
-                            {/* h-100: tutte le card di una riga hanno la stessa altezza */}
-                            <Card className='h-100'>
+                            {/* h-100: tutte le card di una riga hanno la stessa altezza.
+                                Clic sulla card = in un solo setState il suo asin va nello stato come libro selezionato
+                                e si apre la modale delle recensioni (showReviews: true).
+                                Chiudendo la modale, selected non cambia: il libro resta evidenziato.
+                                La card selezionata riceve in più border-primary (bordo blu), border-2 (più spesso) e shadow (ombra):
+                                il confronto selected === book.asin si rifà a ogni render, quindi l'evidenziazione
+                                passa da sola alla nuova card quando ne clicchi un'altra.
+                                cursor: 'pointer' trasforma il puntatore nella manina, per far capire che la card è cliccabile
+                                (Bootstrap non ha una classe per il cursore, per questo serve lo style). */}
+                            <Card
+                                className={selected === book.asin ? 'h-100 border-primary border-2 shadow' : 'h-100'}
+                                style={{ cursor: 'pointer' }}
+                                onClick={() => this.setState({ selected: book.asin, showReviews: true })}
+                            >
                                 {/* Copertina:
                                     - aspectRatio '2 / 3' dà a tutte le immagini le stesse proporzioni, quindi la stessa altezza;
                                     - object-fit-cover riempie il riquadro senza deformare l'immagine (ritaglia i bordi se serve);
@@ -176,6 +205,27 @@ class Catalog extends Component {
                         </Col>
                     ))}
                 </Row>
+
+                {/* ===== MODALE DELLE RECENSIONI =====
+                    Una sola modale per tutto il catalogo: mostra le recensioni del libro selezionato.
+                    - show: la modale è visibile quando showReviews è true;
+                    - onHide: chiamata dalla X, da Esc e dal clic sullo sfondo; rimette showReviews a false;
+                    - centered: centra la finestra in verticale.
+                    Quando la modale si chiude React Bootstrap toglie il suo contenuto:
+                    CommentArea viene smontata (componentWillUnmount annulla la richiesta)
+                    e alla prossima apertura viene ricreata (componentDidMount ricarica le recensioni). */}
+                <Modal show={showReviews} onHide={() => this.setState({ showReviews: false })} centered>
+                    <Modal.Header closeButton>
+                        {/* ?. evita l'errore se nessun libro è selezionato */}
+                        <Modal.Title as='h2' className='fs-5'>
+                            Recensioni: {selectedBook?.title}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {/* La prop asin dice a CommentArea di quale libro caricare le recensioni */}
+                        {selected && <CommentArea asin={selected} />}
+                    </Modal.Body>
+                </Modal>
             </section>
         );
     }
