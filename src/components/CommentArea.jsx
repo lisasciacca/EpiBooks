@@ -14,9 +14,13 @@ import Loading from './Loading';
 import ErrorAlert from './ErrorAlert';
 
 // CommentArea mostra le recensioni di UN libro e permette di aggiungerne o eliminarne.
-// Riceve dal padre (Catalog) una sola prop: asin, il codice del libro.
-// Viene creata quando si apre la modale e distrutta quando si chiude:
-// per questo usa componentDidMount (carica) e componentWillUnmount (annulla).
+// Riceve dal padre (Catalog) una sola prop: asin, il codice del libro selezionato.
+// Usa tutti e tre i metodi del ciclo di vita:
+// - componentDidMount: carica le recensioni la prima volta che compare;
+// - componentDidUpdate: le ricarica quando cambia il libro selezionato
+//   (su desktop CommentArea resta sempre nella colonna a destra: cambia solo la prop asin);
+// - componentWillUnmount: annulla la richiesta in corso se il componente sparisce
+//   (per esempio quando si chiude la modale su mobile).
 class CommentArea extends Component {
     // STATO: tutto ciò che cambia mentre la modale è aperta.
     state = {
@@ -38,7 +42,24 @@ class CommentArea extends Component {
         this.getComments();
     }
 
-    // CICLO DI VITA 2: prima che il componente venga tolto (cioè quando si chiude la modale).
+    // CICLO DI VITA 2: dopo OGNI aggiornamento del componente (nuove props o nuovo stato).
+    // Su desktop CommentArea non viene ricreata quando clicchi un altro libro: le arriva solo un asin diverso.
+    // componentDidMount quindi non riparte, e senza questo metodo vedremmo ancora le recensioni del libro di prima.
+    // prevProps contiene le props di PRIMA dell'aggiornamento: confrontandole con quelle attuali
+    // reagiamo solo quando il libro è cambiato davvero.
+    // Il confronto è indispensabile: getComments fa setState, setState aggiorna il componente,
+    // l'aggiornamento richiama componentDidUpdate... senza il controllo sarebbe un ciclo infinito di richieste.
+    componentDidUpdate(prevProps) {
+        if (prevProps.asin !== this.props.asin) {
+            // Ripartiamo puliti: niente recensioni, testo, voto o conferma del libro precedente.
+            this.setState({ comments: [], comment: '', rate: '5', successMessage: null });
+            // getComments annulla da sola l'eventuale richiesta ancora in corso per il libro di prima
+            // (this.controller?.abort()): se clicchi due libri di fila, non arrivano le recensioni sbagliate.
+            this.getComments();
+        }
+    }
+
+    // CICLO DI VITA 3: prima che il componente venga tolto (per esempio quando si chiude la modale su mobile).
     // Se la GET è ancora in corso, la annulliamo: la risposta non servirebbe più a nessuno.
     // ?. evita l'errore se controller è ancora null.
     componentWillUnmount() {
@@ -49,7 +70,10 @@ class CommentArea extends Component {
     getComments = async () => {
         // Senza token il server risponderebbe 401 (non autorizzato): lo diciamo subito, con un messaggio chiaro.
         if (!TOKEN) {
-            this.setState({ fetchError: 'manca VITE_API_TOKEN nel file .env (poi riavvia npm run dev)' });
+            // Messaggio tecnico solo in console: serve a chi sviluppa, non all'utente.
+            console.error('Manca VITE_API_TOKEN nel file .env (dopo averlo aggiunto, riavvia npm run dev)');
+            // Messaggio comprensibile per l'utente, mostrato nell'avviso rosso (ErrorAlert aggiunge "Si è verificato un errore: ").
+            this.setState({ fetchError: 'le recensioni non sono disponibili al momento. Riprova più tardi.' });
             return;
         }
 
@@ -95,7 +119,9 @@ class CommentArea extends Component {
                 method: 'POST',
                 headers: authHeaders,
                 // I tre campi chiesti dall'API (dal Discord del corso): comment, rate, elementId.
-                // Number() perché il valore della select è una stringa ('5'); elementId è l'asin del libro.
+                // Number() perché il valore della select è una stringa ('5').
+                // elementId è l'asin del libro selezionato in QUESTO momento: arriva dalla prop, che il padre
+                // aggiorna a ogni clic, quindi la recensione si salva sempre sul libro giusto.
                 body: JSON.stringify({
                     comment: this.state.comment,
                     rate: Number(this.state.rate),
@@ -191,10 +217,12 @@ class CommentArea extends Component {
                                 key={c._id}
                                 className='d-flex justify-content-between align-items-start gap-2'
                             >
+                                {/* text-break (Bootstrap): le parole troppo lunghe, come gli indirizzi email,
+                                    vanno a capo invece di uscire dalla colonna. */}
                                 <div>
-                                    <p className='mb-1'>{c.comment}</p>
+                                    <p className='mb-1 text-break'>{c.comment}</p>
                                     {/* author è l'email di chi ha scritto la recensione (lo aggiunge il server dal token) */}
-                                    <p className='small text-secondary mb-0'>
+                                    <p className='small text-secondary mb-0 text-break'>
                                         Voto: {c.rate}/5 · {c.author}
                                     </p>
                                 </div>

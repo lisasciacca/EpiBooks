@@ -4,21 +4,26 @@
 import fantasy from '../data/fantasy.json'
 
 // Component è la classe base da cui ereditano i componenti a classe di React.
-import { Component } from 'react';
+// createRef crea un "ref", un puntatore a un elemento vero della pagina (vedi barRef più sotto).
+import { Component, createRef } from 'react';
 
 // I componenti di React Bootstrap che usiamo in questo file.
 // Form contiene Form.Group, Form.Label, Form.Control e Form.Select.
-import { Alert, Button, ButtonGroup, Card, Col, Form, Modal, Row } from 'react-bootstrap';
+import { Alert, Button, ButtonGroup, Col, Form, Modal, Row } from 'react-bootstrap';
 
-// L'area delle recensioni, mostrata dentro la modale.
+// La singola card di un libro (componente figlio).
+import BookCard from './BookCard';
+
+// L'area delle recensioni: nella colonna a destra su desktop, dentro la modale su mobile.
 import CommentArea from './CommentArea';
 
-// Formattatore per i prezzi in euro, nel formato italiano (es. 9,59 €).
-// Lo creiamo una volta sola fuori dal componente, così non viene ricreato a ogni render.
-const euro = new Intl.NumberFormat('it-IT', {
-    style: 'currency',
-    currency: 'EUR',
-});
+// Larghezza (in pixel) sotto la quale consideriamo lo schermo "mobile".
+// 768 è il breakpoint md di Bootstrap: lo stesso a cui la griglia mette le colonne una sotto l'altra.
+const MOBILE_BREAKPOINT = 768;
+
+// Restituisce true se la finestra è più stretta del breakpoint, cioè se siamo su mobile.
+// La usano sia lo stato iniziale sia updateLayout: se un giorno la regola cambia, si corregge solo qui.
+const isMobileScreen = () => window.innerWidth < MOBILE_BREAKPOINT;
 
 class Catalog extends Component {
     // STATO del componente: i dati che cambiano mentre l'utente usa la pagina.
@@ -28,24 +33,71 @@ class Catalog extends Component {
         order: 'title', // ordinamento scelto: 'title' (A-Z), 'asc' (prezzo crescente), 'desc' (prezzo decrescente)
         search: '',     // il testo scritto nel campo di ricerca ('' = nessuna ricerca)
         maxPrice: '',   // il prezzo massimo scelto nella select ('' = "Tutti", nessun limite)
-        selected: null,     // asin del libro cliccato (null = nessun libro selezionato)
-        showReviews: false, // true quando la modale delle recensioni è aperta
+        // asin del libro selezionato (null = nessun libro selezionato).
+        // Sta QUI, nel padre, perché serve a due figli: alle card (per evidenziare quella giusta)
+        // e alla sezione delle recensioni (per sapere quali caricare). È l'"elevazione dello stato".
+        selected: null,
+        showReviews: false, // true quando la modale delle recensioni è aperta (si usa solo su mobile)
+        // true se la finestra è più stretta del breakpoint md: decide DOVE compaiono le recensioni
+        // (colonna a destra su desktop, modale su mobile). Lo calcoliamo subito, così il primo render è già giusto.
+        isMobile: isMobileScreen(),
+        barHeight: 0, // altezza in pixel della barra dei filtri, misurata con il ref (vedi updateLayout)
     };
 
-    // Apre la modale delle recensioni di un libro: in un solo setState il suo asin diventa
-    // il libro selezionato e la modale si apre (showReviews: true).
-    // È un metodo a parte perché lo usano sia il clic sia la tastiera (Invio / Spazio).
-    // Arrow function: così "this" resta il componente anche quando React la chiama da un evento.
-    openReviews = (asin) => {
-        this.setState({ selected: asin, showReviews: true });
+    // REF alla barra dei filtri.
+    // In React di solito non si tocca il DOM: si descrive la pagina con stato e props.
+    // A volte però serve l'elemento vero, per esempio per MISURARLO: è quello che fa un ref.
+    // createRef() crea un contenitore vuoto; nel render lo "agganciamo" alla barra con ref={this.barRef};
+    // dopo il render, in this.barRef.current c'è il <div> vero, come se lo avessimo preso con querySelector.
+    barRef = createRef();
+
+    // Legge la larghezza della finestra e l'altezza della barra e le salva nello stato.
+    // La chiamano componentDidMount (all'inizio) e il listener "resize" (quando la finestra cambia dimensione).
+    // Arrow function: "this" resta il componente anche quando è il browser a chiamarla come listener.
+    updateLayout = () => {
+        const isMobile = isMobileScreen();
+        // offsetHeight: altezza dell'elemento in pixel, bordi e padding compresi.
+        // ?. per sicurezza: se la barra non esistesse ancora, current sarebbe null.
+        const barHeight = this.barRef.current?.offsetHeight ?? 0;
+        // Forma con la funzione perché showReviews dipende dal valore precedente:
+        // se si passa a desktop la modale va chiusa (le recensioni stanno nella colonna),
+        // altrimenti tornando su mobile si riaprirebbe da sola.
+        this.setState((prevState) => ({
+            isMobile,
+            barHeight,
+            showReviews: isMobile && prevState.showReviews,
+        }));
+    };
+
+    // CICLO DI VITA 1: subito dopo il primo render.
+    // Ora la barra esiste davvero nella pagina, quindi il ref può misurarla.
+    // Aggiungiamo anche un listener "resize" su window: il browser chiama updateLayout
+    // ogni volta che la finestra cambia dimensione (o si gira il telefono).
+    componentDidMount() {
+        this.updateLayout();
+        window.addEventListener('resize', this.updateLayout);
+    }
+
+    // CICLO DI VITA 2: prima che il componente venga tolto.
+    // Un listener aggiunto a window resta attivo anche se il componente sparisce (capitolo 29.6):
+    // lo togliamo, passando la STESSA funzione usata per aggiungerlo.
+    componentWillUnmount() {
+        window.removeEventListener('resize', this.updateLayout);
+    }
+
+    // Seleziona un libro. È la funzione che passiamo a ogni BookCard come prop onSelect:
+    // la card la chiama con il suo asin e qui, nel padre, facciamo setState.
+    // Su mobile apre anche la modale; su desktop no, perché le recensioni sono già nella colonna a destra.
+    selectBook = (asin) => {
+        this.setState((prevState) => ({ selected: asin, showReviews: prevState.isMobile }));
     };
 
     render() {
         // Destructuring: tiriamo fuori i tre valori dallo stato,
         // così sotto scriviamo "order" invece di "this.state.order".
-        const { order, search, maxPrice, selected, showReviews } = this.state;
+        const { order, search, maxPrice, selected, showReviews, isMobile, barHeight } = this.state;
 
-        // Il libro selezionato, per scriverne il titolo nella modale.
+        // Il libro selezionato, per scriverne il titolo sopra le recensioni.
         // find restituisce il primo libro con quell'asin (undefined se selected è null).
         const selectedBook = fantasy.find((book) => book.asin === selected);
 
@@ -90,8 +142,9 @@ class Catalog extends Component {
                     - pb-3: fascia bianca sotto il contatore, che copre anche l'ombra delle card che scorrono sotto;
                     - mb-2: un piccolo margine in più prima della griglia, quando la barra non è ancora incollata in cima;
                     - filters-bar (in App.css): allarga la barra a destra e a sinistra, così copre anche
-                      l'ombra e il bordo della card selezionata, che sporgono un po' oltre il contenitore. */}
-                <div className='filters-bar sticky-top bg-white pt-3 pb-3 mb-2'>
+                      l'ombra e il bordo della card selezionata, che sporgono un po' oltre il contenitore.
+                    ref={this.barRef}: aggancia il ref a questo <div>, così updateLayout può misurarne l'altezza. */}
+                <div ref={this.barRef} className='filters-bar sticky-top bg-white pt-3 pb-3 mb-2'>
                     {/* ===== RICERCA E FILTRO PREZZO =====
                         Row e Col sono la griglia di Bootstrap.
                         g-3 = spazio tra le colonne, mb-3 = margine sotto la riga. */}
@@ -181,86 +234,88 @@ class Catalog extends Component {
                 </div>
                 {/* fine della barra dei filtri fissa */}
 
-                {/* ===== GRIGLIA DELLE CARD =====
-                    map trasforma ogni libro dell'array in una colonna con dentro una Card.
-                    Colonne per riga: 1 su mobile (sm=12), 2 su tablet (md=6), 3 su desktop (lg=4), 4 su schermi larghi (xl=3).
-                    key={book.asin}: React vuole una chiave UNICA per ogni elemento di una lista,
-                    per capire quale elemento è cambiato; l'asin è unico per ogni libro.
-                    Se nessun libro supera i filtri (books.length === 0), al posto della griglia
-                    mostriamo un avviso con il pulsante per azzerare i filtri (ternario, capitolo 27). */}
-                {books.length === 0 ? (
-                    <Alert variant='info' className='d-flex justify-content-between align-items-center flex-wrap gap-2'>
-                        <span>Nessun libro trovato con questi filtri.</span>
-                        {/* Rimette ricerca e prezzo ai valori iniziali: render() ricalcola books e i libri ricompaiono.
-                            L'ordinamento non lo tocchiamo: non nasconde nessun libro. */}
-                        <Button variant='outline-dark' size='sm' onClick={() => this.setState({ search: '', maxPrice: '' })}>
-                            Azzera filtri
-                        </Button>
-                    </Alert>
-                ) : (
-                    <Row className='g-3'>
-                        {books.map((book) => (
-                            <Col sm={12} md={6} lg={4} xl={3} key={book.asin}>
-                                {/* h-100: tutte le card di una riga hanno la stessa altezza.
-                                    Clic sulla card = in un solo setState il suo asin va nello stato come libro selezionato
-                                    e si apre la modale delle recensioni (showReviews: true).
-                                    Chiudendo la modale, selected non cambia: il libro resta evidenziato.
-                                    La card selezionata riceve in più border-primary (bordo blu), border-2 (più spesso) e shadow (ombra):
-                                    il confronto selected === book.asin si rifà a ogni render, quindi l'evidenziazione
-                                    passa da sola alla nuova card quando ne clicchi un'altra.
-                                    cursor: 'pointer' trasforma il puntatore nella manina, per far capire che la card è cliccabile
-                                    (Bootstrap non ha una classe per il cursore, per questo serve lo style).
-                                    book-card (in App.css): la card si alza leggermente al passaggio del mouse o quando ha il focus.
-                                    ACCESSIBILITÀ (capitolo 13): una card non è un pulsante, quindi da sola non si raggiunge con la tastiera.
-                                    - tabIndex={0}: la card entra nella sequenza del tasto Tab;
-                                    - role='button': lo screen reader la annuncia come un pulsante;
-                                    - aria-label: cosa fa il pulsante, letto dallo screen reader;
-                                    - onKeyDown: con Invio o Spazio si apre la modale, come con il clic.
-                                      preventDefault evita che lo Spazio faccia anche scorrere la pagina. */}
-                                <Card
-                                    className={selected === book.asin ? 'book-card h-100 border-primary border-2 shadow' : 'book-card h-100'}
-                                    style={{ cursor: 'pointer' }}
-                                    tabIndex={0}
-                                    role='button'
-                                    aria-label={`Recensioni di ${book.title}`}
-                                    onClick={() => this.openReviews(book.asin)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter' || e.key === ' ') {
-                                            e.preventDefault();
-                                            this.openReviews(book.asin);
-                                        }
-                                    }}
-                                >
-                                    {/* Copertina:
-                                        - aspectRatio '2 / 3' dà a tutte le immagini le stesse proporzioni, quindi la stessa altezza;
-                                        - object-fit-cover riempie il riquadro senza deformare l'immagine (ritaglia i bordi se serve);
-                                        - alt è il testo letto dagli screen reader e mostrato se l'immagine non si carica. */}
-                                    <Card.Img
-                                        variant="top"
-                                        src={book.img}
-                                        alt={book.title}
-                                        className='object-fit-cover'
-                                        style={{ aspectRatio: '2 / 3' }}
-                                    />
-                                    <Card.Body className='small pt-2'>
-                                        {/* as='p': il titolo diventa un paragrafo invece di un <h5>,
-                                            fs-6 e fw-normal lo rendono di dimensione e peso normali.
-                                            book-title (in App.css) taglia i titoli lunghi a 2 righe con i puntini;
-                                            l'attributo title mostra il titolo completo passando il mouse (tooltip del browser).
-                                            Il titolo completo si legge anche nell'intestazione della modale. */}
-                                        <Card.Title as='p' className='book-title fs-6 fw-normal mb-2' title={book.title}>
-                                            {book.title}
-                                        </Card.Title>
-                                        {/* Il prezzo formattato in euro con il formattatore definito in alto */}
-                                        <Card.Text>{euro.format(book.price)}</Card.Text>
-                                    </Card.Body>
-                                </Card>
-                            </Col>
-                        ))}
-                    </Row>
-                )}
+                {/* ===== DUE COLONNE: CATALOGO E RECENSIONI =====
+                    Su desktop la griglia dei libri occupa 8 colonne su 12 (md={8}) e le recensioni le altre 4 (md={4}).
+                    Su mobile la colonna delle recensioni non c'è (le recensioni si aprono nella modale)
+                    e la griglia prende tutta la larghezza.
+                    g-4: spazio tra le due colonne. */}
+                <Row className='g-4'>
+                    <Col md={8}>
+                        {/* ===== GRIGLIA DELLE CARD =====
+                            map trasforma ogni libro dell'array in una colonna con dentro una BookCard.
+                            Colonne per riga: 1 su mobile (sm=12), 2 su tablet (md=6), 3 su desktop (lg=4):
+                            la griglia ora ha meno spazio, perché a destra ci sono le recensioni.
+                            key={book.asin}: React vuole una chiave UNICA per ogni elemento di una lista,
+                            per capire quale elemento è cambiato; l'asin è unico per ogni libro.
+                            Se nessun libro supera i filtri (books.length === 0), al posto della griglia
+                            mostriamo un avviso con il pulsante per azzerare i filtri (ternario, capitolo 27). */}
+                        {books.length === 0 ? (
+                            <Alert variant='info' className='d-flex justify-content-between align-items-center flex-wrap gap-2'>
+                                <span>Nessun libro trovato con questi filtri.</span>
+                                {/* Rimette ricerca e prezzo ai valori iniziali: render() ricalcola books e i libri ricompaiono.
+                                    L'ordinamento non lo tocchiamo: non nasconde nessun libro. */}
+                                <Button variant='outline-dark' size='sm' onClick={() => this.setState({ search: '', maxPrice: '' })}>
+                                    Azzera filtri
+                                </Button>
+                            </Alert>
+                        ) : (
+                            <Row className='g-3'>
+                                {books.map((book) => (
+                                    <Col sm={12} md={6} lg={4} key={book.asin}>
+                                        {/* Le tre props della card:
+                                            - book: i dati del libro;
+                                            - isSelected: true solo per la card del libro selezionato (calcolato qui, nel padre);
+                                            - onSelect={this.selectBook}: passiamo la FUNZIONE, senza parentesi (non la chiamiamo):
+                                              sarà la card a chiamarla al clic, con il suo asin. */}
+                                        <BookCard
+                                            book={book}
+                                            isSelected={selected === book.asin}
+                                            onSelect={this.selectBook}
+                                        />
+                                    </Col>
+                                ))}
+                            </Row>
+                        )}
+                    </Col>
 
-                {/* ===== MODALE DELLE RECENSIONI =====
+                    {/* ===== COLONNA DELLE RECENSIONI (solo desktop) =====
+                        && : la colonna esiste solo se NON siamo su mobile.
+                        È un solo CommentArea alla volta (qui oppure nella modale), così le recensioni
+                        non vengono mai scaricate due volte. */}
+                    {!isMobile && (
+                        <Col md={4}>
+                            {/* <aside>: contenuto collegato a quello principale, accanto al catalogo.
+                                reviews-sidebar (in App.css): la colonna resta ferma mentre scorri la pagina (position: sticky).
+                                Lo style usa l'altezza della barra misurata con il ref:
+                                - top: la colonna si ferma esattamente SOTTO la barra dei filtri, che è fissa in cima;
+                                - maxHeight: la colonna non supera lo spazio che resta sullo schermo
+                                  (100vh = tutta l'altezza della finestra, meno la barra, meno 1rem di margine);
+                                  se le recensioni sono tante, scorrono DENTRO la colonna.
+                                aria-label: dà un nome all'<aside> per gli screen reader. */}
+                            <aside
+                                className='reviews-sidebar'
+                                style={{ top: barHeight, maxHeight: `calc(100vh - ${barHeight}px - 1rem)` }}
+                                aria-label='Recensioni'
+                            >
+                                {/* Finché non c'è un libro selezionato mostriamo l'indicazione;
+                                    poi il titolo del libro e le sue recensioni (ternario). */}
+                                {selected ? (
+                                    <>
+                                        <h2 className='fs-6 mb-3'>Recensioni: {selectedBook?.title}</h2>
+                                        {/* CommentArea resta sempre la stessa mentre cambi libro:
+                                            le cambia solo la prop asin, e la GET la rifà componentDidUpdate (in CommentArea). */}
+                                        <CommentArea asin={selected} />
+                                    </>
+                                ) : (
+                                    <p className='small text-secondary'>Seleziona un libro per leggerne le recensioni.</p>
+                                )}
+                            </aside>
+                        </Col>
+                    )}
+                </Row>
+
+                {/* ===== MODALE DELLE RECENSIONI (solo mobile) =====
+                    && : la modale esiste solo su mobile, dove non c'è spazio per la colonna a destra.
                     Una sola modale per tutto il catalogo: mostra le recensioni del libro selezionato.
                     - show: la modale è visibile quando showReviews è true;
                     - onHide: chiamata dalla X, da Esc e dal clic sullo sfondo; rimette showReviews a false;
@@ -271,21 +326,23 @@ class Catalog extends Component {
                     Quando la modale si chiude React Bootstrap toglie il suo contenuto:
                     CommentArea viene smontata (componentWillUnmount annulla la richiesta)
                     e alla prossima apertura viene ricreata (componentDidMount ricarica le recensioni). */}
-                <Modal show={showReviews} onHide={() => this.setState({ showReviews: false })} centered size='lg' scrollable>
-                    {/* align-items-start: la X si allinea in alto, alla prima riga del titolo.
-                        Senza, l'intestazione di Bootstrap centra in verticale titolo e X,
-                        e con un titolo su due righe la X finirebbe a metà altezza. */}
-                    <Modal.Header closeButton className='align-items-start'>
-                        {/* ?. evita l'errore se nessun libro è selezionato */}
-                        <Modal.Title as='h2' className='fs-5'>
-                            Recensioni: {selectedBook?.title}
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        {/* La prop asin dice a CommentArea di quale libro caricare le recensioni */}
-                        {selected && <CommentArea asin={selected} />}
-                    </Modal.Body>
-                </Modal>
+                {isMobile && (
+                    <Modal show={showReviews} onHide={() => this.setState({ showReviews: false })} centered size='lg' scrollable>
+                        {/* align-items-start: la X si allinea in alto, alla prima riga del titolo.
+                            Senza, l'intestazione di Bootstrap centra in verticale titolo e X,
+                            e con un titolo su due righe la X finirebbe a metà altezza. */}
+                        <Modal.Header closeButton className='align-items-start'>
+                            {/* ?. evita l'errore se nessun libro è selezionato */}
+                            <Modal.Title as='h2' className='fs-5'>
+                                Recensioni: {selectedBook?.title}
+                            </Modal.Title>
+                        </Modal.Header>
+                        <Modal.Body>
+                            {/* La prop asin dice a CommentArea di quale libro caricare le recensioni */}
+                            {selected && <CommentArea asin={selected} />}
+                        </Modal.Body>
+                    </Modal>
+                )}
             </section>
         );
     }
