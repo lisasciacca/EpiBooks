@@ -1,35 +1,28 @@
-/* ===== CARD DEI LIBRI =====
-   La classe book-card è assegnata alle card in Catalog.jsx. */
-
-/* transition: quando transform e box-shadow cambiano, il cambiamento dura 200ms invece di essere istantaneo
-   (capitolo 16). ease-out: parte veloce e rallenta alla fine. */
+/* ===== CARD DEI LIBRI ===== */
 .book-card {
   transition: transform 200ms ease-out, box-shadow 200ms ease-out;
 }
 
-/* Al passaggio del mouse (:hover) o quando la card ha il focus da tastiera (:focus-visible)
-   la card sale di 4px e prende un'ombra morbida.
-   :focus-visible scatta solo con la tastiera, non quando si clicca con il mouse. */
+/* :focus-visible scatta solo con la tastiera, non con il clic */
 .book-card:hover,
 .book-card:focus-visible {
   transform: translateY(-4px);
-  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+  /* Ombra più marcata: sul tema scuro una leggera non si vedrebbe */
+  box-shadow: 0 0.5rem 1.25rem oklch(0 0 0 / 0.6);
 }
 
-/* Con la tastiera serve anche un contorno ben visibile, per capire su quale card si è (accessibilità).
-   var(--bs-primary) è il blu di Bootstrap, lo stesso della card selezionata. */
+/* Libro selezionato: linea rossa sotto la card, come l'ordinamento attivo */
+.book-card-selected {
+  border-bottom: 3px solid oklch(0.57 0.2 26);
+}
+
+/* Contorno ben visibile per chi naviga con la tastiera */
 .book-card:focus-visible {
   outline: 2px solid var(--bs-primary);
   outline-offset: 2px;
 }
 
-/* ===== TITOLI TAGLIATI A 2 RIGHE =====
-   Bootstrap ha solo text-truncate, che taglia a UNA riga: per due righe serve questo CSS.
-   - display: -webkit-box e -webkit-box-orient: vertical preparano il "contenitore a righe";
-   - -webkit-line-clamp: 2 tiene solo le prime 2 righe e aggiunge i puntini (…) alla fine;
-   - line-clamp: 2 è la versione standard della stessa proprietà, per i browser che la supportano;
-   - overflow: hidden nasconde il resto del testo.
-   Il titolo completo si vede passando il mouse (attributo title) e nella modale. */
+/* Titoli tagliati a 2 righe con i puntini (text-truncate di Bootstrap taglia a una sola) */
 .book-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -38,9 +31,7 @@
   overflow: hidden;
 }
 
-/* ===== MENO MOVIMENTO PER CHI LO CHIEDE =====
-   Se nel sistema operativo è attiva l'opzione "riduci movimento" (capitolo 16),
-   la card non si sposta e non c'è animazione: resta solo l'ombra. */
+/* Niente movimento se l'utente ha attivato "riduci movimento" */
 @media (prefers-reduced-motion: reduce) {
   .book-card {
     transition: none;
@@ -53,32 +44,166 @@
 }
 
 /* ===== BARRA DEI FILTRI FISSA =====
-   La classe filters-bar è assegnata in Catalog.jsx alla barra con ricerca, prezzo, ordinamento e contatore.
-   Le card hanno ombra e bordo che sporgono un po' ai lati: una barra larga quanto il contenitore
-   non riuscirebbe a coprirli mentre scorrono sotto.
-   - margin-inline negativo: la barra si allarga di 0.75rem a destra e a sinistra;
-   - padding-inline: rimette lo stesso spazio all'interno, così il contenuto resta allineato dov'era.
-   0.75rem è esattamente il padding laterale del Container di Bootstrap: su mobile la barra arriva
-   fino ai bordi dello schermo senza far scorrere la pagina in orizzontale.
-   (Bootstrap avrebbe le classi di margine negativo come mx-n3, ma sono disattivate di default.) */
+   Allargata di 0.75rem per lato (il padding del Container) per coprire l'ombra delle card
+   che scorrono sotto; il padding rimette il contenuto al suo posto. */
 .filters-bar {
   margin-inline: -0.75rem;
   padding-inline: 0.75rem;
 }
 
-/* ===== COLONNA DELLE RECENSIONI (solo desktop) =====
-   La classe reviews-sidebar è assegnata in Catalog.jsx all'<aside> con le recensioni.
-   - position: sticky: mentre scorri il catalogo la colonna resta ferma sullo schermo (capitolo 14),
-     così le recensioni sono "sempre visibili";
-   - top e max-height NON sono qui: dipendono dall'altezza della barra dei filtri,
-     che Catalog misura con un ref e mette nello style dell'<aside>;
-   - overflow-y: auto: se le recensioni non entrano nell'altezza disponibile, scorrono dentro la colonna;
-   - overflow-x: hidden: niente scorrimento in orizzontale. Va scritto esplicitamente perché, per una regola del CSS,
-     quando un asse ha overflow diverso da visible anche l'altro diventa auto, e comparirebbe la barra orizzontale;
-   - padding-bottom: un po' di respiro sotto il pulsante "Invia" quando la colonna scorre. */
-.reviews-sidebar {
-  position: sticky;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding-bottom: 1rem;
+/* ===== FONT FANTASY =====
+   Solo per logo e titoli; serif è il font di riserva se Google Fonts non si carica. */
+.font-fantasy {
+  font-family: 'Cinzel Decorative', serif;
+}
+
+/* ===== HERO CON IL DRAGO =====
+   Il velo scuro sopra la foto rende leggibile il testo bianco; 40% 50% tiene la testa
+   del drago visibile anche su mobile; cover riempie la hero a qualsiasi larghezza. */
+.hero {
+  background:
+    linear-gradient(oklch(0.2 0.02 260 / 0.55), oklch(0.2 0.02 260 / 0.55)),
+    url('/hero-dragon.jpg') 40% 50% / cover no-repeat;
+  min-height: 320px;
+  /* Più spazio sotto: la parte bassa sfuma, così il testo resta nella zona piena */
+  padding-bottom: 5rem;
+  /* Maschera: nero = visibile, trasparente = invisibile. Fino al 90% la hero è piena,
+     poi sfuma e lascia vedere lo sfondo vero della pagina (mattoni e vignetta).
+     -webkit- per i browser un po' più vecchi. */
+  -webkit-mask-image: linear-gradient(to bottom, black 90%, transparent);
+  mask-image: linear-gradient(to bottom, black 90%, transparent);
+}
+
+/* ===== BARRA DEI FILTRI: STILE MINIMALE =====
+   Rosso del logo per lo stato attivo e il focus. */
+
+/* Ordinamento: pulsanti con l'aspetto di link */
+.sort-link {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 0 0 2px;
+  color: var(--bs-secondary-color);
+}
+
+.sort-link:hover {
+  color: var(--bs-body-color);
+}
+
+.sort-link.active {
+  color: var(--bs-emphasis-color);
+  border-bottom-color: oklch(0.57 0.2 26);
+}
+
+.sort-link:focus-visible {
+  outline: 2px solid oklch(0.57 0.2 26);
+  outline-offset: 3px;
+}
+
+/* Ricerca e prezzo: niente riquadro, solo una linea sotto */
+.bar-input.form-control,
+.bar-input.form-select,
+.bar-search .input-group-text {
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--bs-border-color);
+  border-radius: 0;
+}
+
+.bar-search .input-group-text {
+  color: var(--bs-secondary-color);
+  padding-right: 0.25rem;
+}
+
+/* Al focus la linea diventa rossa (box-shadow la ispessisce senza far "saltare" il campo) */
+.bar-input:focus,
+.bar-search:focus-within .input-group-text {
+  border-bottom-color: oklch(0.57 0.2 26);
+  box-shadow: 0 1px 0 0 oklch(0.57 0.2 26);
+}
+
+.bar-search:focus-within .input-group-text {
+  color: var(--bs-body-color);
+}
+
+/* ===== MODALE DELLE RECENSIONI ===== */
+
+/* Stelle nella lista delle recensioni */
+.review-stars {
+  color: oklch(0.57 0.2 26);
+  letter-spacing: 0.1em;
+  font-size: 0.85rem;
+}
+
+/* Piede con il form: stesso fondo dell'intestazione */
+.review-footer {
+  background-color: var(--bs-tertiary-bg);
+}
+
+/* Valutazione a stelle: niente bordi del fieldset */
+.star-rating {
+  display: flex;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.star-rating .star {
+  cursor: pointer;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--bs-secondary-color);
+}
+
+/* Stelle fino al voto scelto: rosse */
+.star-rating .star.on {
+  color: oklch(0.57 0.2 26);
+}
+
+/* Al passaggio del mouse si accendono la stella sotto il puntatore e quelle prima (:has(~ …)) */
+.star-rating:hover .star {
+  color: var(--bs-secondary-color);
+}
+
+.star-rating .star:hover,
+.star-rating .star:has(~ .star:hover) {
+  color: oklch(0.57 0.2 26);
+}
+
+/* Focus da tastiera sulla stella */
+.star-rating .star:has(input:focus-visible) {
+  outline: 2px solid oklch(0.57 0.2 26);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+
+/* Separatore rosso tra titolo e frase della hero */
+.hero-divider {
+  width: 56px;
+  height: 3px;
+  margin: 0.75rem auto 1rem;
+  background-color: oklch(0.57 0.2 26);
+}
+
+/* Frase della hero: corsivo elegante, più grande da tablet in su */
+.hero-tagline {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .hero-tagline {
+    font-size: 1.75rem;
+  }
+}
+
+/* ===== FOOTER ===== */
+/* Sfondo del tema: il pattern dei mattoni non passa sotto il testo */
+.site-footer {
+  background-color: var(--bs-body-bg);
+  border-top: 1px solid var(--bs-border-color);
 }

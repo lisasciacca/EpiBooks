@@ -1,0 +1,12 @@
+/* Sfondo della pagina, a tre livelli (il primo sta sopra):
+   1. sfumatura dall'alto: molto scura all'inizio della pagina e trasparente dopo 900px,
+      così la parte sotto la hero parte più scura (scorre con la pagina);
+   2. vignetta: velo scuro più chiaro al centro e più scuro verso i bordi, fisso rispetto alla finestra
+      (fixed), così scorrendo si muovono i mattoni ma la sfumatura resta ferma;
+   3. pattern di mattoni grigi ripetuto (public/mattoni-scuri.svg), sopra il colore di sfondo del tema. */
+body {
+  background:
+    linear-gradient(oklch(0.19 0.006 285 / 0.9), oklch(0.19 0.006 285 / 0)) top / 100% 900px no-repeat,
+    radial-gradient(oklch(0.19 0.006 285 / 0.45), oklch(0.19 0.006 285 / 0.92)) fixed,
+    var(--bs-body-bg) url('/mattoni-scuri.svg') repeat;
+}

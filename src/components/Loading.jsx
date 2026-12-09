@@ -1,8 +1,6 @@
 import { Spinner } from 'react-bootstrap';
 
-// Indicatore di caricamento, mostrato mentre aspettiamo la risposta del server.
-// role="status" e il testo visually-hidden servono agli screen reader:
-// il testo non si vede sullo schermo, ma viene letto ad alta voce.
+// Spinner di caricamento; il testo visually-hidden lo legge solo lo screen reader.
 function Loading() {
     return (
         <div className='text-center my-3'>
