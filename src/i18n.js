@@ -40,6 +40,7 @@ const dictionaries = {
         'catalog.reset': 'Azzera filtri',
         'catalog.shown': 'Mostrati {shown} di {total}',
         'catalog.more': 'Mostra altri ↓',
+        'catalog.backToTop': '↑ Torna su',
 
         'recent.title': 'Visti di recente',
         'recent.clear': 'Cancella',
@@ -82,7 +83,9 @@ const dictionaries = {
         'reviews.empty': 'Nessuna recensione per questo libro. Scrivi la prima!',
         'reviews.stars': '{n} stelle su 5',
         'reviews.stars_one': '1 stella su 5',
-        'reviews.delete': 'Elimina la recensione di {author}',
+        'reviews.delete': 'Elimina la tua recensione',
+        'reviews.mine': 'La tua recensione',
+        'reviews.reader': 'Lettore di EpiBooks',
 
         'myList.title': 'La tua lista',
         'myList.saved': 'La lista è salvata in questo browser.',
@@ -135,6 +138,7 @@ const dictionaries = {
         'catalog.reset': 'Reset filters',
         'catalog.shown': 'Showing {shown} of {total}',
         'catalog.more': 'Show more ↓',
+        'catalog.backToTop': '↑ Back to top',
 
         'recent.title': 'Recently viewed',
         'recent.clear': 'Clear',
@@ -177,7 +181,9 @@ const dictionaries = {
         'reviews.empty': 'No reviews for this book yet. Write the first one!',
         'reviews.stars': '{n} stars out of 5',
         'reviews.stars_one': '1 star out of 5',
-        'reviews.delete': 'Delete the review by {author}',
+        'reviews.delete': 'Delete your review',
+        'reviews.mine': 'Your review',
+        'reviews.reader': 'EpiBooks reader',
 
         'myList.title': 'Your list',
         'myList.saved': 'Your list is saved in this browser.',

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Form, ListGroup, Spinner } from 'react-bootstrap';
 import { COMMENTS_URL, jsonHeaders } from '../config';
 import { toStars } from '../ratings';
+import { loadMyReviews, saveMyReviews } from '../myReviews';
 import { useSettings } from '../settings/SettingsContext';
 import Loading from './Loading';
 import ErrorAlert from './ErrorAlert';
@@ -22,6 +23,8 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
     const [successMessage, setSuccessMessage] = useState(null);
     // Contatore per "Riprova": cambiandolo, l'effetto della GET riparte.
     const [reloadCount, setReloadCount] = useState(0);
+    // _id delle recensioni scritte da questo browser, letti dal localStorage al primo render.
+    const [myReviews, setMyReviews] = useState(loadMyReviews);
 
     // Il token ora sta sul server: se manca, la funzione risponde 503 e fetchError vale 'no-token'.
     // Il testo si traduce qui, a ogni render, così segue la lingua scelta.
@@ -90,6 +93,10 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
             const saved = await response.json();
             // Forma con prev: il nuovo array dipende da quello vecchio.
             setComments((prev) => [...prev, saved]);
+            // La nuova recensione è "tua": si potrà eliminare.
+            const nextMine = [...myReviews, saved._id];
+            setMyReviews(nextMine);
+            saveMyReviews(nextMine);
             onAdded(saved);
             setComment('');
             setRate('5');
@@ -117,6 +124,9 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
 
             // Più veloce che rifare la GET.
             setComments((prev) => prev.filter((c) => c._id !== commentId));
+            const nextMine = myReviews.filter((id) => id !== commentId);
+            setMyReviews(nextMine);
+            saveMyReviews(nextMine);
             onDeleted(commentId);
         } catch (err) {
             setFetchError(err.message);
@@ -205,19 +215,25 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
                                 <span className='review-stars' role='img' aria-label={t('reviews.stars', { n: toStars(c.rate), count: toStars(c.rate) })}>
                                     {'★'.repeat(toStars(c.rate))}{'☆'.repeat(5 - toStars(c.rate))}
                                 </span>
-                                {/* text-break: le email lunghe vanno a capo */}
                                 <p className='mb-1 text-break'>{c.comment}</p>
-                                <p className='small text-secondary mb-0 text-break'>{c.author}</p>
+                                {/* Niente email: dal sito le recensioni partono tutte dal token del progetto,
+                                    quindi l'autore sarebbe sempre la stessa email, visibile a chiunque. */}
+                                <p className='small text-secondary mb-0'>
+                                    {myReviews.includes(c._id) ? t('reviews.mine') : t('reviews.reader')}
+                                </p>
                             </div>
-                            {/* aria-label: l'emoji da sola non dice niente a uno screen reader */}
-                            <Button
-                                variant='outline-secondary'
-                                size='sm'
-                                aria-label={t('reviews.delete', { author: c.author })}
-                                onClick={() => deleteComment(c._id)}
-                            >
-                                ❌
-                            </Button>
+                            {/* Elimina solo sulle recensioni scritte da questo browser.
+                                aria-label: l'emoji da sola non dice niente a uno screen reader */}
+                            {myReviews.includes(c._id) && (
+                                <Button
+                                    variant='outline-secondary'
+                                    size='sm'
+                                    aria-label={t('reviews.delete')}
+                                    onClick={() => deleteComment(c._id)}
+                                >
+                                    ❌
+                                </Button>
+                            )}
                         </ListGroup.Item>
                     ))}
                 </ListGroup>

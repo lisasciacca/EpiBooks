@@ -1,6 +1,6 @@
 // Componente a funzione con gli hook (prima era una classe).
 import fantasy from '../data/fantasy.json'
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Alert, Button, Col, Form, InputGroup, Row } from 'react-bootstrap';
 import BookCard from './BookCard';
@@ -36,7 +36,9 @@ const saveRecent = (list) => {
 // ratings arriva da App: { asin: { average, count } }, oppure null finché le recensioni non sono arrivate.
 // getStatus(asin) dice se il libro è nella tua lista ('read', 'toRead' o null).
 function Catalog({ ratings, getStatus }) {
-    const { t } = useSettings();
+    const { t, a11y } = useSettings();
+    // Riferimento al campo di ricerca: "Torna su" ci riporta il focus.
+    const searchRef = useRef(null);
     const [order, setOrder] = useState('title'); // 'title' | 'stars-desc' | 'stars-asc'
     const [search, setSearch] = useState('');
     const [show, setShow] = useState('all'); // 'all' | 'no-read' | 'not-in-list'
@@ -54,6 +56,15 @@ function Catalog({ ratings, getStatus }) {
         setRecent(next);
         saveRecent(next);
         navigate(`/libro/${asin}`);
+    };
+
+    // Torna in cima alla pagina: scorrimento morbido, immediato con "riduci movimento" o con la modalità accessibilità.
+    // Poi il focus va sul campo di ricerca (preventScroll: senza far saltare di nuovo la pagina),
+    // così chi usa la tastiera ricomincia dall'inizio del catalogo.
+    const backToTop = () => {
+        const reduceMotion = a11y || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+        searchRef.current?.focus({ preventScroll: true });
     };
 
     const clearRecent = () => {
@@ -119,6 +130,7 @@ function Catalog({ ratings, getStatus }) {
                                 </InputGroup.Text>
                                 {/* Input controllato: value dallo stato, onChange lo aggiorna */}
                                 <Form.Control
+                                    ref={searchRef}
                                     className='bar-input'
                                     type='search'
                                     placeholder={t('catalog.searchPlaceholder')}
@@ -178,6 +190,17 @@ function Catalog({ ratings, getStatus }) {
                             </button>
                         </div>
                     </Col>
+
+                    {/* "Torna su": solo su computer (d-lg-block) e solo dopo aver cliccato "Mostra altri",
+                        cioè quando si vedono più card della prima "pagina" da 24. Sta nella barra fissa,
+                        quindi si raggiunge da qualsiasi punto del catalogo. */}
+                    {visibleCount > 24 && (
+                        <Col lg='auto' className='d-none d-lg-block'>
+                            <button type='button' className='sort-link back-to-top small' onClick={backToTop}>
+                                {t('catalog.backToTop')}
+                            </button>
+                        </Col>
+                    )}
                 </Row>
 
                 {/* Contatore a sinistra, indicazione a destra */}

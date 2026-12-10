@@ -93,6 +93,11 @@
   border-bottom-color: oklch(0.57 0.2 26);
 }
 
+/* "Torna su" nella barra dei filtri: bianco, per distinguerlo dai criteri di ordinamento */
+.back-to-top {
+  color: var(--bs-emphasis-color);
+}
+
 .sort-link:focus-visible {
   outline: 2px solid oklch(0.57 0.2 26);
   outline-offset: 3px;
