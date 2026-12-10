@@ -47,7 +47,7 @@ function MyList({ list, ratings, getStatus, onStatusChange }) {
                     </h2>
 
                     {section.books.length === 0 ? (
-                        <p className='text-secondary'>
+                        <p className='text-secondary my-list-empty'>
                             {section.empty} <Link to='/' className='sort-link active'>{t('myList.goCatalog')}</Link>
                         </p>
                     ) : (

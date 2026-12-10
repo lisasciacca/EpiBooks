@@ -138,6 +138,11 @@
   font-size: 0.85rem;
 }
 
+/* La tua lista vuota: gli \n del testo (i18n.js) diventano veri a capo */
+.my-list-empty {
+  white-space: pre-line;
+}
+
 /* La tua lista: segni sopra la copertina delle card */
 .list-ribbon {
   position: absolute;
@@ -266,6 +271,14 @@
 
 .book-facts dd {
   margin: 0;
+}
+
+/* Pulsante ❌ per eliminare una recensione: il 20% più piccolo del pulsante sm di Bootstrap
+   (testo 0.875rem → 0.7rem, spazi interni 0.25/0.5rem → 0.2/0.4rem), con le variabili del pulsante */
+.review-delete {
+  --bs-btn-font-size: 0.7rem;
+  --bs-btn-padding-y: 0.2rem;
+  --bs-btn-padding-x: 0.4rem;
 }
 
 /* Riquadro del form delle recensioni */

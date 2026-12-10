@@ -228,6 +228,7 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
                                 <Button
                                     variant='outline-secondary'
                                     size='sm'
+                                    className='review-delete'
                                     aria-label={t('reviews.delete')}
                                     onClick={() => deleteComment(c._id)}
                                 >
