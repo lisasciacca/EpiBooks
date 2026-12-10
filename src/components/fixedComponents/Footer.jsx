@@ -9,7 +9,7 @@ function Footer() {
   return (
     // site-footer (App.css): sfondo del tema e linea sottile in alto.
     // Una riga: copyright a sinistra, crediti a destra; su mobile vanno a capo (flex-wrap).
-    <footer className="site-footer py-3">
+    <footer className="site-footer pt-3">
       <Container className="d-flex justify-content-between flex-wrap gap-2 small text-secondary">
         <p className="mb-0">
           © {currentYear} <span className="font-fantasy text-body">EpiBooks</span> · {t('footer.project')}

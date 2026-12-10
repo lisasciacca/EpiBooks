@@ -2,6 +2,8 @@
 
 Questa repository contiene il codice sorgente di **EpiBooks**, una web app in React che presenta un catalogo di 150 libri fantasy, realizzata come esercizio per il corso di sviluppo web front-end di Epicode. L'applicazione permette di cercare i libri per titolo, filtrarli e ordinarli in base alla media delle stelle, e aprire per ognuno una pagina di dettaglio con prezzo di copertina, descrizione e recensioni degli altri lettori, in cui leggere, scrivere ed eliminare recensioni tramite un'API con autenticazione a token. Ogni lettore può salvare i libri letti e da leggere nella sua lista, e usare il sito in italiano o in inglese, anche in una modalità accessibilità con testo più grande e contrasto alto.
 
+**🔗 Prova il sito:** [epibooks-fantasy.netlify.app](https://epibooks-fantasy.netlify.app)
+
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black) ![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white) ![JavaScript ES6+](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Bootstrap 5.3](https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=flat-square&logo=bootstrap&logoColor=white) ![React Bootstrap 2.10](https://img.shields.io/badge/React_Bootstrap-2.10-41E0FD?style=flat-square&logo=reactbootstrap&logoColor=black) ![React Router 8](https://img.shields.io/badge/React_Router-8-CA4245?style=flat-square&logo=reactrouter&logoColor=white) ![Strive School API](https://img.shields.io/badge/Strive_School-API-2b2f33?style=flat-square) ![Google Books API](https://img.shields.io/badge/Google_Books-API-4285F4?style=flat-square&logo=google&logoColor=white) ![Google Fonts](https://img.shields.io/badge/Google_Fonts-4285F4?style=flat-square&logo=googlefonts&logoColor=white) ![Pexels](https://img.shields.io/badge/Pexels-05A081?style=flat-square&logo=pexels&logoColor=white) ![Vecteezy](https://img.shields.io/badge/Vecteezy-FF7C44?style=flat-square) ![Netlify](https://img.shields.io/badge/Netlify-Functions-00C7B7?style=flat-square&logo=netlify&logoColor=white) ![oxlint](https://img.shields.io/badge/oxlint-1.94-32F3E9?style=flat-square)
 
 ---
@@ -102,7 +104,7 @@ Altri comandi disponibili in `package.json`: `npm run build` (versione di produz
 
 ## 🌐 Pubblicazione su Netlify
 
-Il sito è pensato per Netlify, che pubblica la cartella `dist` e fa girare le funzioni serverless.
+Il sito è pubblicato su Netlify all'indirizzo **[epibooks-fantasy.netlify.app](https://epibooks-fantasy.netlify.app)**: Netlify pubblica la cartella `dist` e fa girare le funzioni serverless. Per pubblicarne una copia:
 
 1. **Collega il repository**: su Netlify, **Add new project → Import an existing project → GitHub → EpiBooks**. Comando di build (`npm run build`) e cartella da pubblicare (`dist`) sono già scritti in `netlify.toml`.
 2. **Aggiungi le variabili d'ambiente**: in **Site configuration → Environment variables** inserisci `STRIVE_TOKEN` e `GOOGLE_BOOKS_KEY` (facoltativa), con "Contains secret values". Le variabili in `netlify.toml` non arrivano alle funzioni: vanno messe nel pannello.
