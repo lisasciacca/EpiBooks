@@ -1,6 +1,6 @@
 // Componente a funzione con gli hook (prima era una classe).
 import fantasy from '../data/fantasy.json'
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Alert, Button, Col, Form, InputGroup, Row } from 'react-bootstrap';
 import BookCard from './BookCard';
@@ -35,15 +35,16 @@ const saveRecent = (list) => {
 
 // ratings arriva da App: { asin: { average, count } }, oppure null finché le recensioni non sono arrivate.
 // getStatus(asin) dice se il libro è nella tua lista ('read', 'toRead' o null).
-function Catalog({ ratings, getStatus }) {
+// view, onViewChange e scrollPositionRef arrivano da App: filtri, card visibili e posizione dello scorrimento
+// vivono lì, perché Catalog viene smontato quando si apre un libro e il suo stato andrebbe perso.
+function Catalog({ ratings, getStatus, view, onViewChange, scrollPositionRef }) {
     const { t, a11y } = useSettings();
     // Riferimento al campo di ricerca: "Torna su" ci riporta il focus.
     const searchRef = useRef(null);
-    const [order, setOrder] = useState('title'); // 'title' | 'stars-desc' | 'stars-asc'
-    const [search, setSearch] = useState('');
-    const [show, setShow] = useState('all'); // 'all' | 'no-read' | 'not-in-list'
-    // Quante card mostrare; la funzione passata a useState gira solo al primo render.
-    const [visibleCount, setVisibleCount] = useState(getPageSize);
+    // order: 'title' | 'stars-desc' | 'stars-asc'; show: 'all' | 'no-read' | 'not-in-list'
+    const { order, search, show } = view;
+    // Quante card mostrare: null vuol dire "la prima pagina", 12 o 24 a seconda dello schermo.
+    const visibleCount = view.visibleCount ?? getPageSize();
     // Libri visti di recente (asin), letti dal localStorage al primo render.
     const [recent, setRecent] = useState(loadRecent);
     // useNavigate restituisce una funzione che cambia pagina dal codice (come un Link, ma dopo un clic).
@@ -55,6 +56,8 @@ function Catalog({ ratings, getStatus }) {
         const next = [asin, ...recent.filter((a) => a !== asin)].slice(0, MAX_RECENT);
         setRecent(next);
         saveRecent(next);
+        // Ci ricordiamo dove eravamo, per tornare allo stesso punto della pagina.
+        scrollPositionRef.current = window.scrollY;
         navigate(`/libro/${asin}`);
     };
 
@@ -77,9 +80,12 @@ function Catalog({ ratings, getStatus }) {
     // Da asin a libri completi; filter(Boolean) scarta eventuali asin non più presenti nel catalogo.
     const recentBooks = recent.map((asin) => fantasy.find((book) => book.asin === asin)).filter(Boolean);
 
-    // Quando cambiano i filtri si riparte dalla prima "pagina" di card.
+    // Quando cambiano i filtri si riparte dalla prima "pagina" di card (visibleCount: null).
     // Il reset sta negli handler (non in un useEffect): cambiano insieme filtro e conteggio.
-    const resetVisible = () => setVisibleCount(getPageSize());
+    // Tornando al catalogo si riparte dal punto in cui si era (salvato in selectBook).
+    useEffect(() => {
+        window.scrollTo(0, scrollPositionRef.current);
+    }, [scrollPositionRef]);
 
     // filter e toSorted restituiscono array nuovi: fantasy non viene modificato.
     const books = fantasy
@@ -135,7 +141,7 @@ function Catalog({ ratings, getStatus }) {
                                     type='search'
                                     placeholder={t('catalog.searchPlaceholder')}
                                     value={search}
-                                    onChange={(e) => { setSearch(e.target.value); resetVisible(); }}
+                                    onChange={(e) => onViewChange({ search: e.target.value, visibleCount: null })}
                                 />
                             </InputGroup>
                         </Form.Group>
@@ -149,7 +155,7 @@ function Catalog({ ratings, getStatus }) {
                                 size='sm'
                                 className='bar-input'
                                 value={show}
-                                onChange={(e) => { setShow(e.target.value); resetVisible(); }}
+                                onChange={(e) => onViewChange({ show: e.target.value, visibleCount: null })}
                             >
                                 <option value='all'>{t('catalog.showAll')}</option>
                                 <option value='no-read'>{t('catalog.showNoRead')}</option>
@@ -168,7 +174,7 @@ function Catalog({ ratings, getStatus }) {
                                 type='button'
                                 className={order === 'title' ? 'sort-link active' : 'sort-link'}
                                 aria-pressed={order === 'title'}
-                                onClick={() => { setOrder('title'); resetVisible(); }}
+                                onClick={() => onViewChange({ order: 'title', visibleCount: null })}
                             >
                                 {t('catalog.sortTitle')}
                             </button>
@@ -176,7 +182,7 @@ function Catalog({ ratings, getStatus }) {
                                 type='button'
                                 className={order === 'stars-desc' ? 'sort-link active' : 'sort-link'}
                                 aria-pressed={order === 'stars-desc'}
-                                onClick={() => { setOrder('stars-desc'); resetVisible(); }}
+                                onClick={() => onViewChange({ order: 'stars-desc', visibleCount: null })}
                             >
                                 {t('catalog.sortStarsDesc')}
                             </button>
@@ -184,7 +190,7 @@ function Catalog({ ratings, getStatus }) {
                                 type='button'
                                 className={order === 'stars-asc' ? 'sort-link active' : 'sort-link'}
                                 aria-pressed={order === 'stars-asc'}
-                                onClick={() => { setOrder('stars-asc'); resetVisible(); }}
+                                onClick={() => onViewChange({ order: 'stars-asc', visibleCount: null })}
                             >
                                 {t('catalog.sortStarsAsc')}
                             </button>
@@ -213,7 +219,7 @@ function Catalog({ ratings, getStatus }) {
             {books.length === 0 ? (
                 <Alert variant='info' className='d-flex justify-content-between align-items-center flex-wrap gap-2'>
                     <span>{t('catalog.empty')}</span>
-                    <Button variant='outline-light' size='sm' onClick={() => { setSearch(''); setShow('all'); resetVisible(); }}>
+                    <Button variant='outline-light' size='sm' onClick={() => onViewChange({ search: '', show: 'all', visibleCount: null })}>
                         {t('catalog.reset')}
                     </Button>
                 </Alert>
@@ -248,7 +254,7 @@ function Catalog({ ratings, getStatus }) {
                             <button
                                 type='button'
                                 className='sort-link active'
-                                onClick={() => setVisibleCount((count) => count + getPageSize())}
+                                onClick={() => onViewChange({ visibleCount: visibleCount + getPageSize() })}
                             >
                                 {t('catalog.more')}
                             </button>

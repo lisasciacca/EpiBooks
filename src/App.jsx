@@ -20,6 +20,15 @@ function App() {
   // Sta in App perché serve sia al catalogo (card e ordinamento) sia alla pagina del libro.
   const [allComments, setAllComments] = useState(null)
 
+  // Stato del catalogo (filtri e card visibili): sta in App perché Catalog viene smontato
+  // quando si apre un libro, e tornando indietro si ripartirebbe dalle prime card senza filtri.
+  // visibleCount: null = la prima "pagina" (12 o 24 card, la calcola Catalog).
+  const [catalogView, setCatalogView] = useState({ order: 'title', search: '', show: 'all', visibleCount: null })
+  // Cambia solo le voci passate, tenendo le altre.
+  const updateCatalogView = (changes) => setCatalogView((prev) => ({ ...prev, ...changes }))
+  // Posizione dello scorrimento del catalogo: un ref, perché cambiarla non deve ridisegnare la pagina.
+  const catalogScroll = useRef(0)
+
   // La tua lista: { read: [asin…], toRead: [asin…] }, letta dal localStorage al primo render.
   // Sta in App perché serve alle card, alla pagina del libro e alla pagina "La tua lista".
   const [myList, setMyList] = useState(loadList)
@@ -105,7 +114,13 @@ function App() {
               <>
                 <Hero />
                 <Container className='mb-5'>
-                  <Catalog ratings={ratings} getStatus={getStatus} />
+                  <Catalog
+                    ratings={ratings}
+                    getStatus={getStatus}
+                    view={catalogView}
+                    onViewChange={updateCatalogView}
+                    scrollPositionRef={catalogScroll}
+                  />
                 </Container>
               </>
             }
