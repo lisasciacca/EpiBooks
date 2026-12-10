@@ -301,6 +301,7 @@ Su schermi più stretti di 768px "Mostra altri" carica 12 libri invece di 24, pe
 | └─ **ver. 1.1.1** | UI migliorata: card usabili da tastiera, "Nessun libro trovato", conferme, barra dei filtri fissa, titoli su due righe, "Riprova" |
 | **ver. 1.2.0** | Recensioni sempre visibili in una colonna laterale, componente `BookCard`, elevazione dello stato e `componentDidUpdate` |
 | **ver. 2.0.0** | Conversione a componenti a funzione con gli hook; nuova grafica (tema scuro, logo, hero con il drago, font fantasy, barra minimale, modale ridisegnata con le stelle, footer); "Mostra altri" e "Visti di recente" |
+| **ver. 3.0.0** | Pagina del libro con React Router e Google Books (prezzo di copertina, descrizione, recensioni), media delle stelle nelle card e ordinamento per stelle; "La tua lista" con letti e da leggere, filtro "Mostra"; italiano e inglese con il Context; modalità accessibilità; draghetto nelle pagine d'errore |
 
 ---
 
