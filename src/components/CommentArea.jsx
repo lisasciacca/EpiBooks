@@ -9,8 +9,8 @@ import ErrorAlert from './ErrorAlert';
 // Recensioni di un libro: lettura, aggiunta ed eliminazione. Sta nella pagina del libro.
 // BookDetail usa key={asin}: quando cambi libro React ricrea il componente da zero,
 // quindi lista, form e conferma ripartono puliti senza bisogno di un effetto di reset.
-// onAdded e onDeleted avvisano App, che aggiorna la media delle stelle.
-function CommentArea({ asin, onAdded, onDeleted }) {
+// onLoaded, onAdded e onDeleted avvisano App, che aggiorna la media delle stelle.
+function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
     const [comments, setComments] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [fetchError, setFetchError] = useState(null);
@@ -50,7 +50,10 @@ function CommentArea({ asin, onAdded, onDeleted }) {
                 });
                 // fetch non va in errore per un 404 o un 401: lo lanciamo noi.
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                setComments(await response.json());
+                const data = await response.json();
+                setComments(data);
+                // Le stesse recensioni vanno ad App per la media: così media e lista coincidono.
+                onLoaded(asin, data);
             } catch (err) {
                 // Richiesta annullata da noi: non è un errore da mostrare.
                 if (err.name === 'AbortError') return;
@@ -65,7 +68,7 @@ function CommentArea({ asin, onAdded, onDeleted }) {
         // Pulizia: annulla la richiesta precedente o quella in corso se il componente sparisce
         // (= componentWillUnmount). Così non arrivano recensioni del libro sbagliato.
         return () => controller.abort();
-    }, [asin, reloadCount]);
+    }, [asin, reloadCount, onLoaded]);
 
     // POST: salva una nuova recensione.
     const addComment = async (e) => {

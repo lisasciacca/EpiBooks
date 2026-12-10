@@ -10,8 +10,8 @@ import Loading from './Loading';
 const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
 
 // Pagina del libro: copertina, prezzo, dati da Google Books, media delle stelle e recensioni.
-// ratings, onAdded e onDeleted arrivano da App (le medie di tutti i libri).
-function BookDetail({ ratings, onAdded, onDeleted }) {
+// ratings, onLoaded, onAdded e onDeleted arrivano da App (le medie di tutti i libri).
+function BookDetail({ ratings, onLoaded, onAdded, onDeleted }) {
     // useParams legge i parametri dell'indirizzo: in /libro/:asin, asin è la parte dopo /libro/.
     const { asin } = useParams();
     const book = fantasy.find((b) => b.asin === asin);
@@ -110,7 +110,7 @@ function BookDetail({ ratings, onAdded, onDeleted }) {
             <section className='mt-5' aria-labelledby='reviews-title'>
                 <h2 id='reviews-title' className='font-fantasy fs-4 mb-3'>Recensioni</h2>
                 {/* key={asin}: cambiando libro CommentArea riparte da zero */}
-                <CommentArea key={asin} asin={asin} onAdded={onAdded} onDeleted={onDeleted} />
+                <CommentArea key={asin} asin={asin} onLoaded={onLoaded} onAdded={onAdded} onDeleted={onDeleted} />
             </section>
         </article>
     );
