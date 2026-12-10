@@ -209,11 +209,8 @@ function Catalog({ ratings, getStatus, view, onViewChange, scrollPositionRef }) 
                     )}
                 </Row>
 
-                {/* Contatore a sinistra, indicazione a destra */}
-                <div className='d-flex justify-content-between flex-wrap column-gap-3 small text-secondary'>
-                    <p className='mb-0'>{t('catalog.found', { count: books.length })}</p>
-                    <p className='mb-0'>{t('catalog.hint')}</p>
-                </div>
+                {/* Indicazione sotto i filtri (il numero di libri è già in "Mostrati X di Y", in fondo alla griglia) */}
+                <p className='mb-0 small text-secondary'>{t('catalog.hint')}</p>
             </div>
 
             {books.length === 0 ? (
@@ -246,8 +243,8 @@ function Catalog({ ratings, getStatus, view, onViewChange, scrollPositionRef }) 
                     {/* "Mostra altri" solo se restano libri da mostrare; ogni clic ne aggiunge un'altra "pagina".
                         Forma con la funzione: il nuovo conteggio dipende da quello vecchio. */}
                     {visibleCount < books.length && (
-                        // A destra, sulla stessa riga; il pulsante usa lo stile dei link di ordinamento (sort-link)
-                        <div className='d-flex justify-content-end align-items-center gap-3 small my-4'>
+                        // Centrato su telefono, a destra da 768px; il pulsante usa lo stile dei link di ordinamento (sort-link)
+                        <div className='d-flex justify-content-center justify-content-md-end align-items-center gap-3 small my-4'>
                             <p className='text-secondary mb-0'>
                                 {t('catalog.shown', { shown: visibleCount, total: books.length })}
                             </p>
