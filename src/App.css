@@ -346,6 +346,61 @@
   }
 }
 
+/* ===== BARRA IN BASSO (solo telefono) ===== */
+.bottom-nav {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 1030; /* sopra le card, come la barra dei filtri */
+  display: flex;
+  background-color: var(--bs-dark);
+  border-top: 1px solid var(--bs-border-color);
+  /* Spazio per la barra dei gesti degli iPhone */
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.bottom-nav-link {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.5rem 0 0.45rem;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+  text-decoration: none;
+}
+
+.bottom-nav-link:hover {
+  color: var(--bs-emphasis-color);
+}
+
+/* Pagina aperta: testo bianco e icona rossa */
+.bottom-nav-link.active {
+  color: var(--bs-emphasis-color);
+}
+
+.bottom-nav-link.active svg {
+  color: oklch(0.63 0.22 26);
+}
+
+.bottom-nav-link:focus-visible {
+  outline: 2px solid oklch(0.57 0.2 26);
+  outline-offset: -4px;
+}
+
+@media (max-width: 767.98px) {
+  /* Spazio in fondo alla pagina, così la barra non copre il footer */
+  body {
+    padding-bottom: 3.75rem;
+  }
+
+  /* L'etichetta "Powered by Netlify" (un iframe che Netlify aggiunge in fondo alla pagina)
+     sale sopra la barra invece di coprirla */
+  #nl-badge-frame {
+    bottom: 3.75rem !important;
+  }
+}
+
 /* ===== HEADER: LINGUA E ACCESSIBILITÀ ===== */
 .header-tools {
   display: flex;

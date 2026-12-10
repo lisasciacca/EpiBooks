@@ -5,6 +5,7 @@ const dictionaries = {
     it: {
         'nav.home': 'Home',
         'nav.myList': 'La tua lista',
+        'nav.mobile': 'Menu',
         'lang.button': 'EN',
         'lang.label': 'EN: switch to English',
         'lang.changed': 'Lingua cambiata: italiano',
@@ -99,6 +100,7 @@ const dictionaries = {
     en: {
         'nav.home': 'Home',
         'nav.myList': 'Your list',
+        'nav.mobile': 'Menu',
         'lang.button': 'IT',
         'lang.label': "IT: passa all'italiano",
         'lang.changed': 'Language changed: English',

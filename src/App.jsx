@@ -4,6 +4,7 @@ import { Route, Routes, useLocation } from 'react-router'
 import Container from 'react-bootstrap/Container'
 import Header from './components/fixedComponents/Header.jsx'
 import Footer from './components/fixedComponents/Footer.jsx'
+import BottomNav from './components/fixedComponents/BottomNav.jsx'
 import Hero from './components/Hero.jsx'
 import Catalog from './components/Catalog.jsx'
 import BookDetail from './components/BookDetail.jsx'
@@ -135,6 +136,7 @@ function App() {
       </main>
 
       <Footer />
+      <BottomNav />
     </div>
   )
 }

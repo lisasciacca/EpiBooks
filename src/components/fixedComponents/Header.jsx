@@ -30,9 +30,9 @@ function Header() {
           <img src="/epibooks-logo.svg" alt="" width="40" height="32" />
           <span className="font-fantasy">EpiBooks</span>
         </Navbar.Brand>
-        <Navbar.Toggle aria-controls="basic-navbar-nav" />
         <Navbar.Collapse id="basic-navbar-nav">
-          <Nav className="site-nav me-auto">
+          {/* Link in alto solo da 768px (d-none d-md-flex): su telefono stanno nella barra in basso (BottomNav) */}
+          <Nav className="site-nav me-auto d-none d-md-flex">
             {/* NavLink aggiunge da solo la classe "active" quando la sua pagina è aperta (stile in App.css).
                 end: "Home" è attivo solo su "/" esatto, non anche su /la-tua-lista. */}
             <Nav.Link as={NavLink} to="/" end>{t('nav.home')}</Nav.Link>
