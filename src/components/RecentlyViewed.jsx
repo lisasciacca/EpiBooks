@@ -1,10 +1,13 @@
 import { Col, Row } from 'react-bootstrap';
 import BookCard from './BookCard';
+import { useSettings } from '../settings/SettingsContext';
 
 // "Visti di recente": gli ultimi libri aperti, dal più recente.
 // Non ha uno stato suo: la lista vive in Catalog e arriva qui con le props (stato elevato);
 // onSelect e onClear sono funzioni del padre.
-function RecentlyViewed({ books, onSelect, onClear }) {
+function RecentlyViewed({ books, onSelect, onClear, getStatus }) {
+    const { t } = useSettings();
+
     // Nessun libro visto: la sezione non compare (restituire null non disegna niente).
     if (books.length === 0) return null;
 
@@ -12,14 +15,14 @@ function RecentlyViewed({ books, onSelect, onClear }) {
         // aria-labelledby collega la sezione al suo titolo per gli screen reader.
         <section className='mt-4' aria-labelledby='recent-title'>
             <div className='d-flex justify-content-between align-items-baseline mb-3'>
-                <h2 id='recent-title' className='font-fantasy fs-5 mb-0'>Visti di recente</h2>
+                <h2 id='recent-title' className='font-fantasy fs-5 mb-0'>{t('recent.title')}</h2>
                 <button
                     type='button'
                     className='sort-link small'
-                    aria-label='Cancella i libri visti di recente'
+                    aria-label={t('recent.clearLabel')}
                     onClick={onClear}
                 >
-                    Cancella
+                    {t('recent.clear')}
                 </button>
             </div>
 
@@ -32,7 +35,7 @@ function RecentlyViewed({ books, onSelect, onClear }) {
                         className={index >= 3 ? 'd-none d-md-block' : index >= 2 ? 'd-none d-sm-block' : undefined}
                     >
                         {/* coverOnly: qui basta la copertina */}
-                        <BookCard book={book} onSelect={onSelect} coverOnly />
+                        <BookCard book={book} onSelect={onSelect} status={getStatus(book.asin)} coverOnly />
                     </Col>
                 ))}
             </Row>

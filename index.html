@@ -1,16 +1,26 @@
 <!doctype html>
 <!-- data-bs-theme="dark": attiva il tema scuro di Bootstrap su tutta la pagina -->
-<html lang="en" data-bs-theme="dark">
+<html lang="it" data-bs-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/epibooks-logo.svg" />
-    <!-- Font Cinzel Decorative e Cormorant Garamond corsivo da Google Fonts: i preconnect aprono prima la connessione,
-         display=swap mostra il font normale finché quello fantasy non è caricato -->
+    <!-- Font da Google Fonts: Cinzel Decorative e Cormorant Garamond corsivo per lo stile fantasy,
+         Atkinson Hyperlegible Next per la modalità accessibilità. I preconnect aprono prima la connessione,
+         display=swap mostra il font normale finché quello scelto non è caricato -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>epibooks</title>
+    <title>EpiBooks</title>
+    <!-- Applica subito lingua e accessibilità salvate, prima che React parta: così la pagina non "lampeggia" -->
+    <script>
+      try {
+        if (localStorage.getItem('epibooks-lang') === 'en') document.documentElement.lang = 'en';
+        var a11y = localStorage.getItem('epibooks-a11y');
+        if (a11y === null && window.matchMedia('(prefers-contrast: more)').matches) a11y = 'on';
+        document.documentElement.dataset.a11y = a11y === 'on' ? 'on' : 'off';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

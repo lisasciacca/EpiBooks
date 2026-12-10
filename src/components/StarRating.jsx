@@ -1,16 +1,18 @@
 import { toStars } from '../ratings';
-
-// Una cifra decimale con la virgola: 4,2
-const oneDecimal = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+import { useSettings } from '../settings/SettingsContext';
 
 // Media delle stelle di un libro. rating è { average, count } oppure undefined (nessuna recensione).
 // Lo screen reader legge l'aria-label al posto dei simboli ★☆.
 function StarRating({ rating }) {
-    if (!rating) return <span className='small text-secondary'>Nessuna recensione</span>;
+    const { t, locale } = useSettings();
+    // Una cifra decimale nel formato della lingua: 4,2 in italiano, 4.2 in inglese.
+    const oneDecimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+    if (!rating) return <span className='small text-secondary'>{t('stars.none')}</span>;
 
     const stars = toStars(rating.average);
     const average = oneDecimal.format(rating.average);
-    const label = `Media ${average} su 5, ${rating.count} ${rating.count === 1 ? 'recensione' : 'recensioni'}`;
+    const label = t('stars.label', { average, count: rating.count });
 
     return (
         <span className='small d-inline-flex align-items-center gap-1' role='img' aria-label={label}>

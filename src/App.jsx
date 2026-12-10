@@ -8,14 +8,39 @@ import Hero from './components/Hero.jsx'
 import Catalog from './components/Catalog.jsx'
 import BookDetail from './components/BookDetail.jsx'
 import NotFound from './components/NotFound.jsx'
+import MyList from './components/MyList.jsx'
 import { COMMENTS_URL, TOKEN, authHeaders } from './config'
 import { getRatings } from './ratings'
+import { loadList, saveList } from './myList'
 
 function App() {
   // Tutte le recensioni dell'API, per calcolare la media delle stelle di ogni libro.
   // null = non ancora arrivate (o errore): le card non mostrano le stelle.
   // Sta in App perché serve sia al catalogo (card e ordinamento) sia alla pagina del libro.
   const [allComments, setAllComments] = useState(null)
+
+  // La tua lista: { read: [asin…], toRead: [asin…] }, letta dal localStorage al primo render.
+  // Sta in App perché serve alle card, alla pagina del libro e alla pagina "La tua lista".
+  const [myList, setMyList] = useState(loadList)
+
+  // Stato di un libro nella lista: 'read', 'toRead' oppure null (non c'è).
+  const getStatus = (asin) => {
+    if (myList.read.includes(asin)) return 'read'
+    if (myList.toRead.includes(asin)) return 'toRead'
+    return null
+  }
+
+  // Sposta un libro: prima lo toglie da entrambe le liste (un libro sta in una sola),
+  // poi, se status non è null, lo mette in cima a quella scelta. Infine salva.
+  const setBookStatus = (asin, status) => {
+    const next = {
+      read: myList.read.filter((a) => a !== asin),
+      toRead: myList.toRead.filter((a) => a !== asin),
+    }
+    if (status) next[status] = [asin, ...next[status]]
+    setMyList(next)
+    saveList(next)
+  }
 
   // useLocation dice in quale pagina siamo: serve a ricaricare le medie ogni volta che si torna al catalogo.
   const location = useLocation()
@@ -65,42 +90,53 @@ function App() {
   )
 
   return (
-    <>
+    // Colonna alta almeno quanto lo schermo (min-vh-100): il main cresce (flex-grow-1)
+    // e spinge il footer in fondo anche nelle pagine corte, come "Libro non trovato".
+    <div className='d-flex flex-column min-vh-100'>
       <Header />
 
-      {/* Routes sceglie quale Route mostrare in base all'indirizzo; Header e Footer restano sempre. */}
-      <Routes>
-        <Route
-          path='/'
-          element={
-            <>
-              <Hero />
-              <Container className='mb-5'>
-                <Catalog ratings={ratings} />
+      {/* Routes sceglie quale Route mostrare in base all'indirizzo; Header e Footer restano sempre.
+          <main>: lo screen reader può saltare direttamente al contenuto della pagina. */}
+      <main className='flex-grow-1'>
+        <Routes>
+          <Route
+            path='/'
+            element={
+              <>
+                <Hero />
+                <Container className='mb-5'>
+                  <Catalog ratings={ratings} getStatus={getStatus} />
+                </Container>
+              </>
+            }
+          />
+          {/* :asin è un parametro: /libro/0316389706 mostra il libro con quell'asin */}
+          <Route
+            path='/libro/:asin'
+            element={
+              <Container className='my-5'>
+                <BookDetail
+                  ratings={ratings}
+                  getStatus={getStatus}
+                  onStatusChange={setBookStatus}
+                  onLoaded={replaceBookComments}
+                  onAdded={addToRatings}
+                  onDeleted={removeFromRatings}
+                />
               </Container>
-            </>
-          }
-        />
-        {/* :asin è un parametro: /libro/0316389706 mostra il libro con quell'asin */}
-        <Route
-          path='/libro/:asin'
-          element={
-            <Container className='my-5'>
-              <BookDetail
-                ratings={ratings}
-                onLoaded={replaceBookComments}
-                onAdded={addToRatings}
-                onDeleted={removeFromRatings}
-              />
-            </Container>
-          }
-        />
-        {/* * = qualsiasi altro indirizzo */}
-        <Route path='*' element={<NotFound />} />
-      </Routes>
+            }
+          />
+          <Route
+            path='/la-tua-lista'
+            element={<MyList list={myList} ratings={ratings} getStatus={getStatus} onStatusChange={setBookStatus} />}
+          />
+          {/* * = qualsiasi altro indirizzo */}
+          <Route path='*' element={<NotFound />} />
+        </Routes>
+      </main>
 
       <Footer />
-    </>
+    </div>
   )
 }
 

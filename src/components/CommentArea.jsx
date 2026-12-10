@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Form, ListGroup, Spinner } from 'react-bootstrap';
 import { COMMENTS_URL, TOKEN, authHeaders } from '../config';
 import { toStars } from '../ratings';
+import { useSettings } from '../settings/SettingsContext';
 import Loading from './Loading';
 import ErrorAlert from './ErrorAlert';
 
@@ -11,6 +12,7 @@ import ErrorAlert from './ErrorAlert';
 // quindi lista, form e conferma ripartono puliti senza bisogno di un effetto di reset.
 // onLoaded, onAdded e onDeleted avvisano App, che aggiorna la media delle stelle.
 function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
+    const { t } = useSettings();
     const [comments, setComments] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [fetchError, setFetchError] = useState(null);
@@ -23,7 +25,7 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
 
     // Senza token non si possono chiedere le recensioni. Il messaggio non va nello stato:
     // si calcola a ogni render da TOKEN, che non cambia mai.
-    const tokenError = TOKEN ? null : 'le recensioni non sono disponibili al momento. Riprova più tardi.';
+    const tokenError = TOKEN ? null : t('reviews.tokenError');
     // Il messaggio da mostrare: prima quello del token, altrimenti quello delle richieste.
     const errorMessage = tokenError ?? fetchError;
 
@@ -97,7 +99,7 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
             onAdded(saved);
             setComment('');
             setRate('5');
-            setSuccessMessage('Recensione aggiunta!');
+            setSuccessMessage(t('reviews.added'));
         } catch (err) {
             setFetchError(err.message);
         } finally {
@@ -108,7 +110,7 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
     // DELETE: elimina una recensione dato il suo _id.
     const deleteComment = async (commentId) => {
         // L'API è condivisa con tutta la classe: meglio chiedere conferma.
-        if (!window.confirm('Vuoi davvero eliminare questa recensione?')) return;
+        if (!window.confirm(t('reviews.confirmDelete'))) return;
 
         setFetchError(null);
         setSuccessMessage(null);
@@ -133,12 +135,12 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
             {/* Form in un riquadro (review-form in App.css), sopra la lista */}
             <Form onSubmit={addComment} className='review-form d-flex flex-wrap align-items-center gap-3 p-3 rounded mb-4'>
                 <Form.Group controlId='comment' className='flex-grow-1'>
-                    <Form.Label visuallyHidden>La tua recensione</Form.Label>
+                    <Form.Label visuallyHidden>{t('reviews.yourReview')}</Form.Label>
                     <Form.Control
                         size='sm'
                         className='bar-input'
                         required
-                        placeholder='Scrivi una recensione…'
+                        placeholder={t('reviews.placeholder')}
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
                     />
@@ -147,7 +149,7 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
                 {/* Valutazione: radio nascosti con le stelle come etichette.
                     Funzionano con mouse, Tab e frecce; lo screen reader legge "3 su 5". */}
                 <fieldset className='star-rating'>
-                    <legend className='visually-hidden'>Valutazione</legend>
+                    <legend className='visually-hidden'>{t('reviews.rating')}</legend>
                     {[1, 2, 3, 4, 5].map((n) => (
                         <label key={n} className={Number(rate) >= n ? 'star on' : 'star'}>
                             <input
@@ -159,7 +161,7 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
                                 onChange={(e) => setRate(e.target.value)}
                             />
                             <span aria-hidden='true'>★</span>
-                            <span className='visually-hidden'>{n} su 5</span>
+                            <span className='visually-hidden'>{t('reviews.starOf', { n })}</span>
                         </label>
                     ))}
                 </fieldset>
@@ -169,10 +171,10 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
                     {isSending ? (
                         <>
                             <Spinner animation='border' size='sm' role='status' className='me-2' />
-                            Invio in corso...
+                            {t('reviews.sending')}
                         </>
                     ) : (
-                        'Invia'
+                        t('reviews.send')
                     )}
                 </Button>
             </Form>
@@ -183,7 +185,7 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
             {errorMessage && (
                 <ErrorAlert message={errorMessage}>
                     <Button variant='outline-danger' size='sm' onClick={() => setReloadCount((count) => count + 1)}>
-                        Riprova
+                        {t('reviews.retry')}
                     </Button>
                 </ErrorAlert>
             )}
@@ -195,7 +197,7 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
             )}
 
             {!isLoading && !errorMessage && comments.length === 0 && (
-                <p className='small text-secondary'>Nessuna recensione per questo libro. Scrivi la prima!</p>
+                <p className='small text-secondary'>{t('reviews.empty')}</p>
             )}
 
             {comments.length > 0 && (
@@ -207,7 +209,7 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
                         >
                             <div>
                                 {/* Stelle piene e vuote; aria-label perché lo screen reader legga "4 stelle su 5" */}
-                                <span className='review-stars' role='img' aria-label={`${toStars(c.rate)} stelle su 5`}>
+                                <span className='review-stars' role='img' aria-label={t('reviews.stars', { n: toStars(c.rate), count: toStars(c.rate) })}>
                                     {'★'.repeat(toStars(c.rate))}{'☆'.repeat(5 - toStars(c.rate))}
                                 </span>
                                 {/* text-break: le email lunghe vanno a capo */}
@@ -218,7 +220,7 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
                             <Button
                                 variant='outline-secondary'
                                 size='sm'
-                                aria-label={`Elimina la recensione di ${c.author}`}
+                                aria-label={t('reviews.delete', { author: c.author })}
                                 onClick={() => deleteComment(c._id)}
                             >
                                 ❌

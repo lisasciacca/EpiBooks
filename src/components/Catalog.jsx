@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { Alert, Button, Col, Form, InputGroup, Row } from 'react-bootstrap';
 import BookCard from './BookCard';
 import RecentlyViewed from './RecentlyViewed';
+import { useSettings } from '../settings/SettingsContext';
 
 // Card mostrate all'inizio e aggiunte a ogni "Mostra altri": 12 su mobile (sotto 768px), 24 sugli schermi più grandi.
 // Si legge la larghezza al momento del clic, quindi non serve ascoltare il resize.
@@ -33,10 +34,12 @@ const saveRecent = (list) => {
 };
 
 // ratings arriva da App: { asin: { average, count } }, oppure null finché le recensioni non sono arrivate.
-function Catalog({ ratings }) {
+// getStatus(asin) dice se il libro è nella tua lista ('read', 'toRead' o null).
+function Catalog({ ratings, getStatus }) {
+    const { t } = useSettings();
     const [order, setOrder] = useState('title'); // 'title' | 'stars-desc' | 'stars-asc'
     const [search, setSearch] = useState('');
-    const [minStars, setMinStars] = useState(''); // '' = tutte
+    const [show, setShow] = useState('all'); // 'all' | 'no-read' | 'not-in-list'
     // Quante card mostrare; la funzione passata a useState gira solo al primo render.
     const [visibleCount, setVisibleCount] = useState(getPageSize);
     // Libri visti di recente (asin), letti dal localStorage al primo render.
@@ -71,8 +74,13 @@ function Catalog({ ratings }) {
     const books = fantasy
         // includes('') è sempre true: con la ricerca vuota passano tutti.
         .filter((book) => book.title.toLowerCase().includes(search.toLowerCase()))
-        // Number() perché il valore della select è una stringa.
-        .filter((book) => minStars === '' || (averageOf(book.asin) ?? 0) >= Number(minStars))
+        // "Mostra": nasconde i libri in base alla tua lista.
+        .filter((book) => {
+            const status = getStatus(book.asin);
+            if (show === 'no-read') return status !== 'read';
+            if (show === 'not-in-list') return status === null;
+            return true; // 'all'
+        })
         .toSorted((a, b) => {
             // localeCompare per le stringhe, la sottrazione per i numeri.
             if (order === 'title') return a.title.localeCompare(b.title);
@@ -93,13 +101,13 @@ function Catalog({ ratings }) {
                 bg-body (lo sfondo del tema) copre le card che scorrono sotto;
                 filters-bar (App.css) la allarga per coprire anche l'ombra della card selezionata. */}
             <div className='filters-bar sticky-top bg-body py-2 mb-4'>
-                {/* Desktop: ricerca (spazio restante), stelle e ordinamento affiancati.
-                    Da 576px: ricerca sopra, prezzo e ordinamento sotto. Telefono: uno sotto l'altro. */}
+                {/* Desktop: ricerca (spazio restante), "Mostra" e ordinamento affiancati.
+                    Da 576px: ricerca sopra, "Mostra" e ordinamento sotto. Telefono: uno sotto l'altro. */}
                 <Row className='g-2 align-items-center mb-1'>
                     <Col xs={12} lg>
                         {/* Label nascosta ma letta dallo screen reader; controlId la collega al campo */}
                         <Form.Group controlId='search'>
-                            <Form.Label visuallyHidden>Cerca un libro</Form.Label>
+                            <Form.Label visuallyHidden>{t('catalog.searchLabel')}</Form.Label>
                             {/* bar-search (App.css): campo minimale, solo una linea sotto che diventa rossa al focus */}
                             <InputGroup size='sm' className='bar-search'>
                                 {/* Lente decorativa: aria-hidden la nasconde allo screen reader */}
@@ -113,7 +121,7 @@ function Catalog({ ratings }) {
                                 <Form.Control
                                     className='bar-input'
                                     type='search'
-                                    placeholder='Cerca un libro…'
+                                    placeholder={t('catalog.searchPlaceholder')}
                                     value={search}
                                     onChange={(e) => { setSearch(e.target.value); resetVisible(); }}
                                 />
@@ -122,20 +130,18 @@ function Catalog({ ratings }) {
                     </Col>
 
                     <Col xs={12} sm={4} lg='auto'>
-                        <Form.Group controlId='minStars'>
-                            <Form.Label visuallyHidden>Stelle minime</Form.Label>
-                            {/* Disabilitato finché le recensioni non sono arrivate */}
+                        {/* Label visibile accanto alla select, come "Ordina per"; controlId la collega al campo */}
+                        <Form.Group controlId='show' className='d-flex align-items-center gap-2'>
+                            <Form.Label className='small text-secondary text-nowrap mb-0'>{t('catalog.show')}</Form.Label>
                             <Form.Select
                                 size='sm'
                                 className='bar-input'
-                                value={minStars}
-                                disabled={!ratings}
-                                onChange={(e) => { setMinStars(e.target.value); resetVisible(); }}
+                                value={show}
+                                onChange={(e) => { setShow(e.target.value); resetVisible(); }}
                             >
-                                <option value=''>Stelle: tutte</option>
-                                <option value='3'>Almeno 3 ★</option>
-                                <option value='4'>Almeno 4 ★</option>
-                                <option value='5'>5 ★</option>
+                                <option value='all'>{t('catalog.showAll')}</option>
+                                <option value='no-read'>{t('catalog.showNoRead')}</option>
+                                <option value='not-in-list'>{t('catalog.showNotInList')}</option>
                             </Form.Select>
                         </Form.Group>
                     </Col>
@@ -145,14 +151,14 @@ function Catalog({ ratings }) {
                             L'attivo è bianco e sottolineato di rosso; aria-pressed lo dice allo screen reader.
                             role='group' + aria-labelledby: i tre pulsanti sono letti come il gruppo "Ordina per". */}
                         <div className='d-flex align-items-center gap-3 small' role='group' aria-labelledby='sort-label'>
-                            <span id='sort-label' className='text-secondary'>Ordina per</span>
+                            <span id='sort-label' className='text-secondary'>{t('catalog.sortBy')}</span>
                             <button
                                 type='button'
                                 className={order === 'title' ? 'sort-link active' : 'sort-link'}
                                 aria-pressed={order === 'title'}
                                 onClick={() => { setOrder('title'); resetVisible(); }}
                             >
-                                Titolo
+                                {t('catalog.sortTitle')}
                             </button>
                             <button
                                 type='button'
@@ -160,7 +166,7 @@ function Catalog({ ratings }) {
                                 aria-pressed={order === 'stars-desc'}
                                 onClick={() => { setOrder('stars-desc'); resetVisible(); }}
                             >
-                                Stelle ↓
+                                {t('catalog.sortStarsDesc')}
                             </button>
                             <button
                                 type='button'
@@ -168,7 +174,7 @@ function Catalog({ ratings }) {
                                 aria-pressed={order === 'stars-asc'}
                                 onClick={() => { setOrder('stars-asc'); resetVisible(); }}
                             >
-                                Stelle ↑
+                                {t('catalog.sortStarsAsc')}
                             </button>
                         </div>
                     </Col>
@@ -176,16 +182,16 @@ function Catalog({ ratings }) {
 
                 {/* Contatore a sinistra, indicazione a destra */}
                 <div className='d-flex justify-content-between flex-wrap column-gap-3 small text-secondary'>
-                    <p className='mb-0'>{books.length} libri trovati</p>
-                    <p className='mb-0'>Clicca su un libro per i dettagli e le recensioni</p>
+                    <p className='mb-0'>{t('catalog.found', { count: books.length })}</p>
+                    <p className='mb-0'>{t('catalog.hint')}</p>
                 </div>
             </div>
 
             {books.length === 0 ? (
                 <Alert variant='info' className='d-flex justify-content-between align-items-center flex-wrap gap-2'>
-                    <span>Nessun libro trovato con questi filtri.</span>
-                    <Button variant='outline-light' size='sm' onClick={() => { setSearch(''); setMinStars(''); resetVisible(); }}>
-                        Azzera filtri
+                    <span>{t('catalog.empty')}</span>
+                    <Button variant='outline-light' size='sm' onClick={() => { setSearch(''); setShow('all'); resetVisible(); }}>
+                        {t('catalog.reset')}
                     </Button>
                 </Alert>
             ) : (
@@ -201,6 +207,7 @@ function Catalog({ ratings }) {
                                     book={book}
                                     rating={ratings?.[book.asin]}
                                     showRating={ratings !== null}
+                                    status={getStatus(book.asin)}
                                     onSelect={selectBook}
                                 />
                             </Col>
@@ -213,21 +220,21 @@ function Catalog({ ratings }) {
                         // A destra, sulla stessa riga; il pulsante usa lo stile dei link di ordinamento (sort-link)
                         <div className='d-flex justify-content-end align-items-center gap-3 small my-4'>
                             <p className='text-secondary mb-0'>
-                                Mostrati {visibleCount} di {books.length}
+                                {t('catalog.shown', { shown: visibleCount, total: books.length })}
                             </p>
                             <button
                                 type='button'
                                 className='sort-link active'
                                 onClick={() => setVisibleCount((count) => count + getPageSize())}
                             >
-                                Mostra altri ↓
+                                {t('catalog.more')}
                             </button>
                         </div>
                     )}
                 </>
             )}
 
-            <RecentlyViewed books={recentBooks} onSelect={selectBook} onClear={clearRecent} />
+            <RecentlyViewed books={recentBooks} onSelect={selectBook} onClear={clearRecent} getStatus={getStatus} />
         </section>
     );
 }
