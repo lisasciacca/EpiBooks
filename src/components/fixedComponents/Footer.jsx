@@ -8,9 +8,10 @@ function Footer() {
 
   return (
     // site-footer (App.css): sfondo del tema e linea sottile in alto.
-    // Una riga: copyright a sinistra, crediti a destra; su mobile vanno a capo (flex-wrap).
+    // Mobile e tablet: copyright a sinistra, crediti a destra, che vanno a capo (flex-wrap).
+    // Desktop (lg): tutto a sinistra, così l'etichetta di Netlify in basso a destra non copre niente.
     <footer className="site-footer pt-3">
-      <Container className="d-flex justify-content-between flex-wrap gap-2 small text-secondary">
+      <Container className="d-flex justify-content-between justify-content-lg-start flex-wrap row-gap-2 column-gap-4 small text-secondary">
         <p className="mb-0">
           © {currentYear} <span className="font-fantasy text-body">EpiBooks</span> · {t('footer.project')}
         </p>

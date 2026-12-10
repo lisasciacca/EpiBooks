@@ -335,8 +335,15 @@
   background-color: var(--bs-body-bg);
   border-top: 1px solid var(--bs-border-color);
   /* Spazio sotto il testo: sul sito pubblicato Netlify mette l'etichetta "Powered by Netlify"
-     fissa in basso a destra, e senza questo spazio coprirebbe i crediti */
+     fissa in basso a destra, e su mobile e tablet senza questo spazio coprirebbe i crediti */
   padding-bottom: 4rem;
+}
+
+/* Desktop: le scritte stanno tutte a sinistra (Footer.jsx), quindi basta lo spazio normale */
+@media (min-width: 992px) {
+  .site-footer {
+    padding-bottom: 1rem;
+  }
 }
 
 /* ===== HEADER: LINGUA E ACCESSIBILITÀ ===== */

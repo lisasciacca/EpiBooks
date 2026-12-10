@@ -1,4 +1,4 @@
-# ![Logo EpiBooks](https://raw.githubusercontent.com/lisasciacca/EpiBooks/main/public/epibooks-logo.svg) EPIBOOKS - Catalogo di libri fantasy
+# <img src="https://raw.githubusercontent.com/lisasciacca/EpiBooks/main/public/epibooks-logo.svg" alt="Logo EpiBooks" width="40"> EPIBOOKS - Catalogo di libri fantasy
 
 Questa repository contiene il codice sorgente di **EpiBooks**, una web app in React che presenta un catalogo di 150 libri fantasy, realizzata come esercizio per il corso di sviluppo web front-end di Epicode. L'applicazione permette di cercare i libri per titolo, filtrarli e ordinarli in base alla media delle stelle, e aprire per ognuno una pagina di dettaglio con prezzo di copertina, descrizione e recensioni degli altri lettori, in cui leggere, scrivere ed eliminare recensioni tramite un'API con autenticazione a token. Ogni lettore può salvare i libri letti e da leggere nella sua lista, e usare il sito in italiano o in inglese, anche in una modalità accessibilità con testo più grande e contrasto alto.
 
@@ -40,7 +40,7 @@ L'applicazione è scritta in React con componenti a funzione e hook, e usa i com
 - **Contatore e "Azzera filtri"**: Il numero di libri trovati si aggiorna a ogni filtro; se nessun libro corrisponde compare un avviso con il pulsante per azzerare i filtri.
 - **Barra dei filtri fissa**: Ricerca, "Mostra", ordinamento e contatore restano in cima allo schermo mentre si scorre il catalogo (`sticky-top`).
 - **Pagina del libro**: Cliccando un libro si apre la sua pagina (`/libro/:asin`) con copertina, autore, media delle stelle, **prezzo di copertina**, genere, editore, anno, pagine e **descrizione**; i dati extra arrivano dalla Google Books API cercando l'ISBN del libro.
-- **Recensioni nella pagina del libro**: Sotto i dettagli ci sono le recensioni (GET), il form per scriverne una nuova (POST) e il pulsante per eliminarle (DELETE); tutte le richieste passano il token personale nell'header `Authorization`. Dopo un invio o un'eliminazione la media del libro si aggiorna subito.
+- **Recensioni nella pagina del libro**: Sotto i dettagli ci sono le recensioni (GET), il form per scriverne una nuova (POST) e il pulsante per eliminarle (DELETE); tutte le richieste passano dalla funzione serverless `comments`, che aggiunge il token sul server. Dopo un invio o un'eliminazione la media del libro si aggiorna subito.
 - **La tua lista**: Dalla pagina del libro i pulsanti "♡ Da leggere" e "✓ Letto" salvano il libro in una delle due liste (un libro sta in una sola). La pagina "La tua lista" (`/la-tua-lista`, nella navbar) mostra le due sezioni con le card; in fondo a ogni card due interruttori spostano il libro nell'altra lista o, se già attivi, lo tolgono. Nel catalogo i libri letti hanno il nastro rosso "Letto" sull'angolo e quelli da leggere un cuore. La lista è salvata nel `localStorage`.
 - **Italiano e inglese**: Il pulsante in alto a destra ("EN" o "IT") cambia la lingua di tutta l'interfaccia, comprese le scritte lette solo dallo screen reader, e il formato di numeri e prezzi (4,2 → 4.2); la scelta resta salvata. Titoli, recensioni e descrizioni restano nella loro lingua.
 - **Modalità accessibilità**: L'interruttore "Accessibilità" in alto a destra attiva testo più grande, il font Atkinson Hyperlegible Next, contrasto alto (testi bianchi su fondo nero, focus giallo), niente animazioni e link sottolineati. Parte accesa da sola se nel sistema è attivo "aumenta contrasto" e la scelta resta salvata.
@@ -52,7 +52,7 @@ L'applicazione è scritta in React con componenti a funzione e hook, e usa i com
 
 ## 🛠️ Tecnologie Utilizzate
 
-- **React 19**: Componenti a funzione con gli hook `useState`, `useEffect`, `useRef`, `useCallback` e `useContext`, e il **Context** per lingua e accessibilità (prima versione con componenti a classe).
+- **React 19**: Componenti a funzione con gli hook `useState`, `useEffect`, `useRef`, `useCallback` e `useContext`, e il **Context** per lingua e accessibilità.
 - **Vite 8**: Server di sviluppo e build; in `vite.config.js` carica il file `.env` per le funzioni con `loadEnv`, senza metterlo nel sito.
 - **Netlify Functions**: Due funzioni serverless (`netlify/functions/`) fanno da intermediarie tra il sito e le API, così token e chiave restano sul server.
 - **@netlify/vite-plugin 3.2**: Con `npm run dev` fa girare in locale anche le funzioni, agli stessi indirizzi `/api/...` del sito online.
@@ -124,50 +124,23 @@ browser ──▶ /api/comments ──▶ funzione su Netlify ──(token segre
 
 ```text
 .
-├── netlify/
-│   └── functions/
-│       ├── books.mjs           funzione serverless: dati del libro da Google Books, con la chiave
-│       └── comments.mjs        funzione serverless: recensioni da Strive School, con il token
-├── public/
-│   ├── baby-dragon.svg         draghetto delle pagine d'errore (Vecteezy)
-│   ├── epibooks-logo.svg       logo del drago, usato anche come favicon
-│   ├── hero-dragon.jpg         foto del drago per lo sfondo della hero
-│   └── mattoni-scuri.svg       pattern di mattoni dello sfondo della pagina
+├── netlify/functions/     funzioni serverless: comments.mjs (recensioni) e books.mjs (Google Books)
+├── public/                logo, draghetto, foto della hero e pattern di mattoni
 ├── src/
-│   ├── components/
-│   │   ├── fixedComponents/
-│   │   │   ├── Header.jsx      navbar con logo e link, pulsante lingua e interruttore accessibilità
-│   │   │   └── Footer.jsx      copyright e crediti della foto e del draghetto
-│   │   ├── BookCard.jsx        card di un libro con la media delle stelle (anche solo copertina)
-│   │   ├── BookDetail.jsx      pagina del libro: dettagli da Google Books e recensioni
-│   │   ├── Catalog.jsx         filtri, griglia, "Mostra altri" e visti di recente
-│   │   ├── CommentArea.jsx     recensioni di un libro: GET, POST, DELETE e form
-│   │   ├── ErrorAlert.jsx      avviso d'errore con il pulsante "Riprova"
-│   │   ├── Hero.jsx            titolo e frase di benvenuto
-│   │   ├── Loading.jsx         spinner di caricamento
-│   │   ├── MyList.jsx          pagina "La tua lista": da leggere e letti
-│   │   ├── NotFound.jsx        pagina "Pagina non trovata"
-│   │   ├── RecentlyViewed.jsx  sezione "Visti di recente"
-│   │   └── StarRating.jsx      media delle stelle e numero di recensioni
-│   ├── data/
-│   │   └── fantasy.json        i 150 libri del catalogo
-│   ├── settings/
-│   │   ├── SettingsContext.js  Context delle impostazioni e hook useSettings
-│   │   └── SettingsProvider.jsx  stato di lingua e accessibilità, salvato nel localStorage
-│   ├── App.css                 stili dei componenti e della modalità accessibilità
-│   ├── App.jsx                 rotte, la tua lista e recensioni di tutti i libri per le medie
-│   ├── config.js               indirizzi delle funzioni /api e header
-│   ├── i18n.js                 testi dell'interfaccia in italiano e in inglese
-│   ├── index.css               sfondo della pagina
-│   ├── main.jsx                punto di ingresso: Bootstrap, impostazioni e router
-│   ├── myList.js               lettura e salvataggio della tua lista
-│   └── ratings.js              calcolo delle medie e voto in stelle
-├── .env.example                modello del file .env con il token e la chiave (senza VITE_)
-├── netlify.toml                build, funzioni e regola per le pagine di React Router
-├── index.html                  tema scuro, favicon, Google Fonts e impostazioni salvate applicate subito
-├── package.json                dipendenze e comandi
-├── vite.config.js              plugin di React e di Netlify, variabili del .env per le funzioni
-└── README.md                   documentazione del progetto
+│   ├── components/        componenti React: pagine (Catalog, BookDetail, MyList, NotFound),
+│   │                      card, stelle, recensioni, visti di recente, header e footer
+│   ├── data/              fantasy.json, i 150 libri del catalogo
+│   ├── settings/          Context di lingua e accessibilità
+│   ├── App.jsx            rotte, la tua lista e medie delle stelle
+│   ├── main.jsx           punto di ingresso: Bootstrap, impostazioni e router
+│   ├── i18n.js            testi in italiano e in inglese
+│   ├── config.js          indirizzi delle funzioni /api
+│   ├── ratings.js         calcolo delle medie
+│   ├── myList.js          salvataggio della tua lista
+│   └── App.css            stili e modalità accessibilità (index.css: sfondo)
+├── netlify.toml           build, funzioni e regola per le pagine di React Router
+├── vite.config.js         plugin di React e di Netlify
+└── .env.example           modello delle variabili d'ambiente
 ```
 
 ---
@@ -233,29 +206,18 @@ I componenti sono tutti a funzione. Lo stato condiviso vive nel componente padre
 
 ## 🎨 Aspetto grafico
 
-EpiBooks ha un'atmosfera da biblioteca fantasy in un castello. Il sito usa il tema scuro di Bootstrap, con uno sfondo di mattoni grigi caldi (`oklch(0.45 0.01 50)`, fughe `oklch(0.27 0.006 50)`) coperto da una vignetta scura fissa e da una sfumatura che scurisce la parte alta della pagina. La hero mostra la foto di un drago su una torre, con un velo scuro per leggere il testo e il bordo inferiore che sfuma nello sfondo. L'accento è il rosso del drago del logo (`oklch(0.57 0.2 26)`), usato per la linea della hero, l'ordinamento attivo, il focus dei campi e le stelle. Per i caratteri, Cinzel Decorative dà il tono epico al logo e ai titoli, Cormorant Garamond corsivo rende elegante la frase della hero e il resto del testo resta nel font di Bootstrap, più leggibile. La barra dei filtri è minimale, con campi senza riquadro e solo una linea sotto. Le pagine d'errore a tutto schermo mostrano un draghetto rosso dalle linee scure. Nella modalità accessibilità il sito diventa nero e bianco, con il font Atkinson Hyperlegible Next e il focus giallo.
+EpiBooks ha un'atmosfera ispirata allo stile fantasy medievale. Il sito usa il tema scuro di Bootstrap, con uno sfondo di mattoni grigi caldi (`oklch(0.45 0.01 50)`, fughe `oklch(0.27 0.006 50)`) coperto da una vignetta scura fissa e da una sfumatura che scurisce la parte alta della pagina. La hero mostra la foto di un drago su una torre, con un velo scuro per leggere il testo e il bordo inferiore che sfuma nello sfondo. L'accento è il rosso del drago del logo (`oklch(0.57 0.2 26)`), usato per la linea della hero, l'ordinamento attivo, il focus dei campi e le stelle. Per i caratteri, Cinzel Decorative dà il tono epico al logo e ai titoli, Cormorant Garamond corsivo rende elegante la frase della hero e il resto del testo resta nel font di Bootstrap, più leggibile. La barra dei filtri è minimale, con campi senza riquadro e solo una linea sotto. Le pagine d'errore a tutto schermo mostrano un draghetto rosso dalle linee scure. Nella modalità accessibilità il sito diventa nero e bianco, con il font Atkinson Hyperlegible Next e il focus giallo.
 
 ---
 
 ## 💿 Extra e dettagli
 
-- **Tema scuro e sfondo di mattoni** Tema scuro di Bootstrap, pattern di mattoni disegnato apposta, vignetta e sfumatura dall'alto. Gestito da html e css.
 - **Logo e favicon** Drago rosso disegnato in SVG, usato nella navbar e come icona della scheda. Gestito da html.
-- **Hero con il drago** Foto ritagliata e allungata, con velo scuro, testo bianco e bordo inferiore sfumato con `mask-image`. Gestito da css.
-- **Font fantasy** Cinzel Decorative per logo e titoli, Cormorant Garamond per la frase della hero, con la linea rossa decorativa. Gestito da html e css.
-- **Barra dei filtri minimale** Campi senza riquadro, lente nel campo di ricerca, etichette nascoste ma lette dallo screen reader, ordinamento con link sottolineati. Gestito da jsx e css.
-- **Valutazione a stelle** Stelle cliccabili nel form (radio nascosti, usabili con mouse e tastiera) e stelle nella lista delle recensioni. Gestito da jsx e css.
-- **Pagine "non trovata" con il draghetto** Gli indirizzi inesistenti e gli asin che non sono nel catalogo mostrano un messaggio, il draghetto rosso e il link per tornare al catalogo. Gestito da jsx e css.
-- **Nastro "Letto" e cuore** Nel catalogo i libri letti hanno un nastro rosso in diagonale sull'angolo, quelli da leggere un cuore rosso in un cerchio scuro. Gestito da jsx e css.
 - **Annuncio del cambio di lingua** Lo screen reader dice "Lingua cambiata: italiano" o "Language changed: English" grazie a una zona `aria-live`. Gestito da jsx.
-- **Footer in fondo** Il footer resta in fondo allo schermo anche nelle pagine corte. Gestito da jsx.
-- **Mostra altri** 24 libri alla volta su schermi grandi, 12 su mobile. Gestito da jsx.
-- **Visti di recente** Ultimi 6 libri aperti, salvati nel `localStorage`, con il pulsante per cancellarli. Gestito da jsx.
 - **Conferme** "Recensione aggiunta!" dopo l'invio e richiesta di conferma prima di eliminare. Gestito da jsx.
-- **Card usabili da tastiera** Tab per spostarsi, Invio o Spazio per aprire la pagina del libro, contorno blu ben visibile per chi naviga da tastiera. Gestito da jsx e css.
 - **Animazioni delle card** Le card si alzano al passaggio del mouse; l'animazione si spegne se l'utente ha attivato "riduci movimento". Gestito da css.
 - **Titoli su due righe** I titoli lunghi sono tagliati a due righe, con il titolo completo nel tooltip. Gestito da css.
-- **Footer** Una riga con il copyright, con l'anno calcolato automaticamente, e i crediti della foto e del draghetto. Gestito da jsx.
+- **Footer** Copyright con l'anno calcolato automaticamente e crediti della foto e del draghetto; su desktop le scritte stanno a sinistra, su mobile e tablet c'è spazio sotto per l'etichetta di Netlify. Gestito da jsx e css.
 
 ---
 
