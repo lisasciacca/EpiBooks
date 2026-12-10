@@ -25,3 +25,6 @@ dist-ssr
 
 # Variabili d'ambiente: contiene il token personale, non va su GitHub
 .env
+
+# Cartella locale di Netlify (creata da @netlify/vite-plugin)
+.netlify

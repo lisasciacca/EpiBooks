@@ -1,18 +1,13 @@
-// Impostazioni dell'API delle recensioni, in un file solo.
+// Indirizzi delle API, in un file solo.
+// Il sito non chiama più direttamente Strive School e Google Books: chiama le funzioni serverless
+// in netlify/functions, che aggiungono token e chiave sul server. Nel browser non c'è nessun segreto.
 
-// Finisce con "/": per GET e DELETE basta aggiungere l'asin o l'_id.
-export const COMMENTS_URL = 'https://striveschool-api.herokuapp.com/api/comments/';
+// Recensioni: /api/comments (tutte), /api/comments/<asin> (un libro), /api/comments/<_id> (DELETE).
+export const COMMENTS_URL = '/api/comments';
 
-// Letto dal file .env (Vite espone solo le variabili che iniziano con VITE_).
-export const TOKEN = import.meta.env.VITE_API_TOKEN;
+// Dati di un libro da Google Books: /api/books/<asin>.
+export const BOOKS_URL = '/api/books/';
 
-export const authHeaders = {
-    Authorization: `Bearer ${TOKEN}`,
+export const jsonHeaders = {
     'Content-Type': 'application/json',
 };
-
-// Google Books: dati del libro (descrizione, autore, pagine...) cercati per ISBN; l'asin è l'ISBN-10.
-export const BOOKS_URL = 'https://www.googleapis.com/books/v1/volumes?q=isbn:';
-
-// Chiave facoltativa: senza, Google usa un limite giornaliero condiviso che spesso è già esaurito.
-export const GOOGLE_KEY = import.meta.env.VITE_GOOGLE_BOOKS_KEY;

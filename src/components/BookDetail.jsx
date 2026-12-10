@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button, Col, Row } from 'react-bootstrap';
 import fantasy from '../data/fantasy.json';
-import { BOOKS_URL, GOOGLE_KEY } from '../config';
+import { BOOKS_URL } from '../config';
 import StarRating from './StarRating';
 import CommentArea from './CommentArea';
 import Loading from './Loading';
@@ -40,7 +40,7 @@ function BookDetail({ ratings, getStatus, onStatusChange, onLoaded, onAdded, onD
 
         const getDetails = async () => {
             try {
-                const url = BOOKS_URL + asin + (GOOGLE_KEY ? `&key=${GOOGLE_KEY}` : '');
+                const url = BOOKS_URL + asin;
                 const response = await fetch(url, { signal: controller.signal });
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const data = await response.json();

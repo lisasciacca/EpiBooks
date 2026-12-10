@@ -9,7 +9,7 @@ import Catalog from './components/Catalog.jsx'
 import BookDetail from './components/BookDetail.jsx'
 import NotFound from './components/NotFound.jsx'
 import MyList from './components/MyList.jsx'
-import { COMMENTS_URL, TOKEN, authHeaders } from './config'
+import { COMMENTS_URL } from './config'
 import { getRatings } from './ratings'
 import { loadList, saveList } from './myList'
 
@@ -52,7 +52,6 @@ function App() {
   // Parte all'avvio e a ogni ritorno al catalogo, così ci sono anche le recensioni nuove dei compagni.
   // Le medie vecchie restano visibili finché non arrivano quelle nuove.
   useEffect(() => {
-    if (!TOKEN) return
     // Nella pagina del libro bastano le medie già caricate; si scaricano solo se il sito è stato aperto direttamente lì.
     if (!isCatalog && hasLoaded.current) return
 
@@ -60,7 +59,7 @@ function App() {
 
     const getAllComments = async () => {
       try {
-        const response = await fetch(COMMENTS_URL, { headers: authHeaders, signal: controller.signal })
+        const response = await fetch(COMMENTS_URL, { signal: controller.signal })
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
         setAllComments(await response.json())
         hasLoaded.current = true

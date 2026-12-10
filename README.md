@@ -2,7 +2,7 @@
 
 Questa repository contiene il codice sorgente di **EpiBooks**, una web app in React che presenta un catalogo di 150 libri fantasy, realizzata come esercizio per il corso di sviluppo web front-end di Epicode. L'applicazione permette di cercare i libri per titolo, filtrarli e ordinarli in base alla media delle stelle, e aprire per ognuno una pagina di dettaglio con prezzo di copertina, descrizione e recensioni degli altri lettori, in cui leggere, scrivere ed eliminare recensioni tramite un'API con autenticazione a token. Ogni lettore può salvare i libri letti e da leggere nella sua lista, e usare il sito in italiano o in inglese, anche in una modalità accessibilità con testo più grande e contrasto alto.
 
-![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black) ![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white) ![JavaScript ES6+](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Bootstrap 5.3](https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=flat-square&logo=bootstrap&logoColor=white) ![React Bootstrap 2.10](https://img.shields.io/badge/React_Bootstrap-2.10-41E0FD?style=flat-square&logo=reactbootstrap&logoColor=black) ![React Router 8](https://img.shields.io/badge/React_Router-8-CA4245?style=flat-square&logo=reactrouter&logoColor=white) ![Strive School API](https://img.shields.io/badge/Strive_School-API-2b2f33?style=flat-square) ![Google Books API](https://img.shields.io/badge/Google_Books-API-4285F4?style=flat-square&logo=google&logoColor=white) ![Google Fonts](https://img.shields.io/badge/Google_Fonts-4285F4?style=flat-square&logo=googlefonts&logoColor=white) ![Pexels](https://img.shields.io/badge/Pexels-05A081?style=flat-square&logo=pexels&logoColor=white) ![Vecteezy](https://img.shields.io/badge/Vecteezy-FF7C44?style=flat-square) ![oxlint](https://img.shields.io/badge/oxlint-1.94-32F3E9?style=flat-square)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black) ![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white) ![JavaScript ES6+](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?style=flat-square&logo=javascript&logoColor=black) ![Bootstrap 5.3](https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=flat-square&logo=bootstrap&logoColor=white) ![React Bootstrap 2.10](https://img.shields.io/badge/React_Bootstrap-2.10-41E0FD?style=flat-square&logo=reactbootstrap&logoColor=black) ![React Router 8](https://img.shields.io/badge/React_Router-8-CA4245?style=flat-square&logo=reactrouter&logoColor=white) ![Strive School API](https://img.shields.io/badge/Strive_School-API-2b2f33?style=flat-square) ![Google Books API](https://img.shields.io/badge/Google_Books-API-4285F4?style=flat-square&logo=google&logoColor=white) ![Google Fonts](https://img.shields.io/badge/Google_Fonts-4285F4?style=flat-square&logo=googlefonts&logoColor=white) ![Pexels](https://img.shields.io/badge/Pexels-05A081?style=flat-square&logo=pexels&logoColor=white) ![Vecteezy](https://img.shields.io/badge/Vecteezy-FF7C44?style=flat-square) ![Netlify](https://img.shields.io/badge/Netlify-Functions-00C7B7?style=flat-square&logo=netlify&logoColor=white) ![oxlint](https://img.shields.io/badge/oxlint-1.94-32F3E9?style=flat-square)
 
 ---
 
@@ -13,6 +13,7 @@ Questa repository contiene il codice sorgente di **EpiBooks**, una web app in Re
 - [Funzionalità](#-funzionalità)
 - [Tecnologie Utilizzate](#️-tecnologie-utilizzate)
 - [Come Eseguire il Progetto Locale](#-come-eseguire-il-progetto-locale)
+- [Pubblicazione su Netlify](#-pubblicazione-su-netlify)
 - [Struttura del progetto](#-struttura-del-progetto)
 - [Architettura, Responsive Design e Media Query](#-architettura-responsive-design-e-media-query)
 - [Albero dei componenti](#-albero-dei-componenti)
@@ -50,12 +51,14 @@ L'applicazione è scritta in React con componenti a funzione e hook, e usa i com
 ## 🛠️ Tecnologie Utilizzate
 
 - **React 19**: Componenti a funzione con gli hook `useState`, `useEffect`, `useRef`, `useCallback` e `useContext`, e il **Context** per lingua e accessibilità (prima versione con componenti a classe).
-- **Vite 8**: Server di sviluppo e build; legge il token e la chiave di Google Books dal file `.env` tramite `import.meta.env`.
+- **Vite 8**: Server di sviluppo e build; in `vite.config.js` carica il file `.env` per le funzioni con `loadEnv`, senza metterlo nel sito.
+- **Netlify Functions**: Due funzioni serverless (`netlify/functions/`) fanno da intermediarie tra il sito e le API, così token e chiave restano sul server.
+- **@netlify/vite-plugin 3.2**: Con `npm run dev` fa girare in locale anche le funzioni, agli stessi indirizzi `/api/...` del sito online.
 - **Bootstrap 5.3.9**: Griglia, utility e tema scuro attivato con `data-bs-theme="dark"`.
 - **React Bootstrap 2.10**: Componenti `Navbar`, `Row`, `Col`, `Card`, `Form`, `InputGroup`, `ListGroup`, `Alert`, `Button` e `Spinner`.
 - **React Router 8.5**: `BrowserRouter`, `Routes`, `Route`, `Link`, `NavLink` e gli hook `useParams`, `useNavigate` e `useLocation` per le pagine del sito.
-- **Strive School API (`/api/comments/`)**: Lettura, salvataggio ed eliminazione delle recensioni, con autenticazione tramite token JWT; la GET senza asin restituisce tutte le recensioni, usate per calcolare le medie.
-- **Google Books API (`/books/v1/volumes?q=isbn:`)**: Descrizione, autore, editore, anno e pagine di ogni libro; l'asin del catalogo corrisponde all'ISBN-10.
+- **Strive School API (`/api/comments/`)**: Lettura, salvataggio ed eliminazione delle recensioni, con autenticazione tramite token JWT aggiunto dalla funzione `comments`; la GET senza asin restituisce tutte le recensioni, usate per calcolare le medie.
+- **Google Books API (`/books/v1/volumes?q=isbn:`)**: Descrizione, autore, editore, anno e pagine di ogni libro, chiesti dalla funzione `books`; l'asin del catalogo corrisponde all'ISBN-10.
 - **Google Fonts**: Cinzel Decorative per logo e titoli, Cormorant Garamond corsivo per la frase della hero, Atkinson Hyperlegible Next per la modalità accessibilità.
 - **oxlint 1.94**: Controllo del codice, con le regole degli hook di React.
 - **Pexels**: Foto del drago usata come sfondo della hero.
@@ -73,27 +76,45 @@ L'applicazione è scritta in React con componenti a funzione e hook, e usa i com
 2. **Aggiungi il token per le recensioni**:
    Copia il file `.env.example`, rinominalo `.env` e incolla il tuo token personale (si trova sulla piattaforma Epicode, in Account → Integrazioni):
    ```text
-   VITE_API_TOKEN=il_tuo_token
+   STRIVE_TOKEN=il_tuo_token
    ```
-   Il file `.env` è escluso da Git tramite `.gitignore`, quindi il token non viene pubblicato.
+   Il file `.env` è escluso da Git tramite `.gitignore`. Le variabili **non** iniziano con `VITE_`: così Vite non le mette nel JavaScript del sito, e le leggono solo le funzioni serverless.
 
 3. **Aggiungi la chiave di Google Books** (facoltativa, ma consigliata):
    Senza chiave, Google usa un limite giornaliero condiviso che spesso è già esaurito, e la pagina del libro mostra "Descrizione non disponibile". Per crearne una:
    - su [Google Cloud Console](https://console.cloud.google.com/) crea un progetto e attiva la **Books API** (API e servizi → Libreria);
    - in API e servizi → Credenziali crea una **Chiave API**;
-   - limitala ai siti web `http://localhost:5173/*` e alla sola Books API;
+   - in "Limitazioni delle applicazioni" scegli **Nessuna** (la chiamata parte dal server, non dal sito) e in "Limitazioni delle API" lascia solo la Books API;
    - aggiungila al file `.env`:
    ```text
-   VITE_GOOGLE_BOOKS_KEY=la_tua_chiave
+   GOOGLE_BOOKS_KEY=la_tua_chiave
    ```
 
 4. **Avvia il server di sviluppo**:
    ```bash
    npm run dev
    ```
-   Poi apri l'indirizzo che compare nel terminale (di solito `http://localhost:5173/`).
+   Poi apri l'indirizzo che compare nel terminale (di solito `http://localhost:5173/`). Grazie a `@netlify/vite-plugin` partono anche le funzioni `/api/comments` e `/api/books`.
 
 Altri comandi disponibili in `package.json`: `npm run build` (versione di produzione), `npm run preview` (anteprima della build) e `npm run lint` (controllo del codice con oxlint).
+
+---
+
+## 🌐 Pubblicazione su Netlify
+
+Il sito è pensato per Netlify, che pubblica la cartella `dist` e fa girare le funzioni serverless.
+
+1. **Collega il repository**: su Netlify, **Add new project → Import an existing project → GitHub → EpiBooks**. Comando di build (`npm run build`) e cartella da pubblicare (`dist`) sono già scritti in `netlify.toml`.
+2. **Aggiungi le variabili d'ambiente**: in **Site configuration → Environment variables** inserisci `STRIVE_TOKEN` e `GOOGLE_BOOKS_KEY` (facoltativa), con "Contains secret values". Le variabili in `netlify.toml` non arrivano alle funzioni: vanno messe nel pannello.
+3. **Pubblica**: Netlify costruisce e pubblica il sito; da quel momento ogni `git push` su `main` lo aggiorna da solo.
+
+**Perché le funzioni serverless.** Le variabili `VITE_` vengono scritte da Vite dentro il JavaScript del sito, quindi chiunque potrebbe leggerle dagli strumenti per sviluppatori. Per questo il sito non chiama direttamente Strive School e Google Books: chiama `/api/comments` e `/api/books`, due funzioni che girano sul server di Netlify, aggiungono token e chiave e inoltrano la richiesta.
+
+```text
+browser ──▶ /api/comments ──▶ funzione su Netlify ──(token segreto)──▶ Strive School API
+```
+
+**Le pagine di React Router.** Su Netlify ogni indirizzo che non corrisponde a un file (`/libro/...`, `/la-tua-lista`) riceve `index.html` grazie alla regola `[[redirects]]` in `netlify.toml`; poi è React Router a mostrare la pagina giusta. Senza questa regola, ricaricando una pagina interna si avrebbe un errore 404.
 
 ---
 
@@ -101,6 +122,10 @@ Altri comandi disponibili in `package.json`: `npm run build` (versione di produz
 
 ```text
 .
+├── netlify/
+│   └── functions/
+│       ├── books.mjs           funzione serverless: dati del libro da Google Books, con la chiave
+│       └── comments.mjs        funzione serverless: recensioni da Strive School, con il token
 ├── public/
 │   ├── baby-dragon.svg         draghetto delle pagine d'errore (Vecteezy)
 │   ├── epibooks-logo.svg       logo del drago, usato anche come favicon
@@ -129,15 +154,17 @@ Altri comandi disponibili in `package.json`: `npm run build` (versione di produz
 │   │   └── SettingsProvider.jsx  stato di lingua e accessibilità, salvato nel localStorage
 │   ├── App.css                 stili dei componenti e della modalità accessibilità
 │   ├── App.jsx                 rotte, la tua lista e recensioni di tutti i libri per le medie
-│   ├── config.js               indirizzi delle API, token, chiave e header
+│   ├── config.js               indirizzi delle funzioni /api e header
 │   ├── i18n.js                 testi dell'interfaccia in italiano e in inglese
 │   ├── index.css               sfondo della pagina
 │   ├── main.jsx                punto di ingresso: Bootstrap, impostazioni e router
 │   ├── myList.js               lettura e salvataggio della tua lista
 │   └── ratings.js              calcolo delle medie e voto in stelle
-├── .env.example                modello del file .env con il token e la chiave
+├── .env.example                modello del file .env con il token e la chiave (senza VITE_)
+├── netlify.toml                build, funzioni e regola per le pagine di React Router
 ├── index.html                  tema scuro, favicon, Google Fonts e impostazioni salvate applicate subito
 ├── package.json                dipendenze e comandi
+├── vite.config.js              plugin di React e di Netlify, variabili del .env per le funzioni
 └── README.md                   documentazione del progetto
 ```
 
@@ -152,7 +179,7 @@ L'applicazione è una **single page application** in React con **tre pagine** ge
 - `/la-tua-lista` → libri da leggere e letti (`MyList`);
 - `*` → qualsiasi altro indirizzo, "Pagina non trovata" (`NotFound`).
 
-`Header` e `Footer` stanno fuori dalle rotte e restano sempre visibili. Tutto il sito è una colonna alta almeno quanto lo schermo (`d-flex flex-column min-vh-100`) con le pagine dentro un `<main>` che si allarga, così il footer resta in fondo anche nelle pagine corte. Il layout usa i breakpoint di Bootstrap:
+Il sito ha anche due indirizzi di **back-end**, gestiti da funzioni serverless di Netlify e non da React Router: `/api/comments` (recensioni) e `/api/books/:isbn` (dati di Google Books). `Header` e `Footer` stanno fuori dalle rotte e restano sempre visibili. Tutto il sito è una colonna alta almeno quanto lo schermo (`d-flex flex-column min-vh-100`) con le pagine dentro un `<main>` che si allarga, così il footer resta in fondo anche nelle pagine corte. Il layout usa i breakpoint di Bootstrap:
 
 - **Mobile (<768px)**: 2 libri per riga (3 da 576px); i filtri vanno a capo (ricerca sopra, "Mostra" e ordinamento sotto); la scritta "Accessibilità" accanto all'interruttore si nasconde sotto i 576px; "Mostra altri" carica 12 libri alla volta; nella pagina del libro la copertina sta sopra i dettagli, centrata (affiancata da 576px).
 - **Tablet (768px - 991px)**: 4 libri per riga; "Mostra altri" carica 24 libri alla volta; la frase della hero diventa più grande.
@@ -194,7 +221,7 @@ I componenti sono tutti a funzione. Lo stato condiviso vive nel componente padre
 4. **Card e stelle (`BookCard.jsx` e `StarRating.jsx`)**: La card riceve `book`, `rating`, `status`, `onSelect`, l'opzione `coverOnly` e, facoltativi, dei `children`. Al clic, o con Invio e Spazio grazie a `tabIndex`, `role="button"` e `onKeyDown` (raccolti nell'oggetto `openProps`), chiama `onSelect(book.asin)`. Con `status` mostra il nastro "Letto" o il cuore; con i `children` li mette in una barra in fondo e apre il libro solo dalla parte sopra, così i pulsanti non aprono anche il libro. `StarRating` arrotonda la media con `toStars` e mostra stelle piene e vuote, la media con una cifra decimale e il numero di recensioni.
 5. **Pagina del libro (`BookDetail.jsx`)**: `useParams` legge l'asin dall'indirizzo e il libro si cerca in `fantasy.json`. Un `useEffect` chiede i dati a Google Books con un `AbortController`; la risposta si salva insieme al suo asin (`{ asin, info }`), così cambiando libro i vecchi dati non vengono mostrati e non serve azzerare lo stato dentro l'effetto. Un secondo effetto riporta la pagina in cima con `window.scrollTo(0, 0)`.
 6. **Recensioni (`CommentArea.jsx`)**: Un `useEffect` con dipendenze `[asin, reloadCount, onLoaded]` fa la GET, passa le recensioni anche ad `App` con `onLoaded` e nella funzione di pulizia annulla la richiesta con un `AbortController`, così non arrivano recensioni del libro sbagliato. Il pulsante "Riprova" aumenta `reloadCount` per rieseguire l'effetto. `addComment` invia `comment`, `rate` ed `elementId` con una POST, aggiunge la risposta allo stato e chiama `onAdded`; `deleteComment` chiede conferma, fa la DELETE, toglie la recensione con `filter` e chiama `onDeleted`. `BookDetail` passa `key={asin}`: cambiando libro React ricrea il componente e il form riparte vuoto.
-7. **Configurazione (`config.js`)**: Esporta `COMMENTS_URL`, `TOKEN` (letto con `import.meta.env.VITE_API_TOKEN`), `authHeaders` con `Authorization: Bearer` e `Content-Type`, `BOOKS_URL` e `GOOGLE_KEY` (facoltativa, da `VITE_GOOGLE_BOOKS_KEY`). Se il token manca, `CommentArea` mostra un messaggio semplice all'utente e il dettaglio tecnico in console.
+7. **Configurazione e funzioni serverless (`config.js` e `netlify/functions/`)**: `config.js` esporta solo gli indirizzi delle funzioni (`COMMENTS_URL = '/api/comments'`, `BOOKS_URL = '/api/books/'`) e `jsonHeaders`: nel codice del sito non c'è nessun segreto. Le funzioni hanno il loro indirizzo in `export const config` (`path` e `method`) e leggono token e chiave con `Netlify.env.get()`. `comments.mjs` controlla i dati prima di inoltrarli: legge solo libri del catalogo (importato da `fantasy.json`), aggiunge solo recensioni da 1 a 500 caratteri con voto da 1 a 5, elimina solo `_id` validi e rifiuta gli altri metodi; poi aggiunge l'header `Authorization: Bearer` e restituisce la risposta di Strive School così com'è. `books.mjs` chiede i dati a Google Books con la chiave e li fa tenere al browser per un giorno. Se alla funzione manca il token risponde 503 e `CommentArea` mostra un messaggio semplice all'utente e il dettaglio tecnico in console.
 8. **Visti di recente (`RecentlyViewed.jsx`)**: Riceve i libri già pronti e restituisce `null` se la lista è vuota. La lista è salvata nel `localStorage` con la chiave `epibooks-recent` da `loadRecent` e `saveRecent`, protette da `try/catch`.
 9. **La tua lista (`App.jsx`, `myList.js` e `MyList.jsx`)**: `App` tiene la lista `{ read, toRead }` con `useState(loadList)`. `getStatus(asin)` risponde `'read'`, `'toRead'` o `null`; `setBookStatus(asin, status)` toglie il libro da entrambe le liste, lo mette in cima a quella scelta (o in nessuna con `null`) e salva nel `localStorage` con la chiave `epibooks-list`. `BookDetail` e `MyList` ricevono `onStatusChange`: cliccando l'interruttore già acceso il libro esce dalla lista.
 10. **Lingua e accessibilità (`settings/`, `i18n.js` e `Header.jsx`)**: `SettingsProvider` tiene `lang` e `a11y` e li fornisce a tutto il sito con il **Context**; ogni componente li legge con `useSettings()`, un hook che chiama `useContext`, senza passare props. Fornisce anche `t(chiave, valori)`, che prende il testo da `i18n.js` e sostituisce i segnaposto (`{count}`), con la versione al singolare `_one` quando `count` vale 1, e `locale` per `Intl.NumberFormat`. Due `useEffect` scrivono `lang` e `data-a11y` su `<html>` e salvano le scelte; uno script in `index.html` le applica prima che React parta, così la pagina non lampeggia. Gli stili della modalità accessibilità sono in `App.css` sotto `html[data-a11y='on']`.
@@ -234,7 +261,8 @@ EpiBooks ha un'atmosfera da biblioteca fantasy in un castello. Il sito usa il te
 
 - **camelCase** per variabili, funzioni e stati: `selectBook()`, `visibleCount`, `setBookStatus()`.
 - **PascalCase** per i componenti React e i loro file: `BookCard`, `CommentArea.jsx`.
-- **UPPER_SNAKE_CASE** solo per le costanti di configurazione: `COMMENTS_URL`, `BOOKS_URL`, `TOKEN`, `GOOGLE_KEY`, `RECENT_KEY`, `MAX_RECENT`, `LIST_KEY`.
+- **UPPER_SNAKE_CASE** solo per le costanti di configurazione: `COMMENTS_URL`, `BOOKS_URL`, `RECENT_KEY`, `MAX_RECENT`, `LIST_KEY`, e i nomi delle variabili d'ambiente `STRIVE_TOKEN` e `GOOGLE_BOOKS_KEY`.
+- **Nessun segreto nel front-end**: token e chiavi solo nelle funzioni serverless, mai in variabili `VITE_`.
 - **const** di default, mai `var`; lo stato si cambia solo con le funzioni di `useState`, usando la forma con la funzione (`prev => …`) quando il nuovo valore dipende da quello vecchio.
 - **Niente `setState` dentro gli effetti** quando si può evitare: il reset dei filtri sta negli handler, quello delle recensioni usa la `key` e i dati di Google Books si salvano insieme al loro asin.
 - **Nessun testo scritto a mano nei componenti**: le scritte dell'interfaccia passano da `t('chiave')` e stanno tutte in `i18n.js`.
@@ -246,6 +274,9 @@ EpiBooks ha un'atmosfera da biblioteca fantasy in un castello. Il sito usa il te
 
 **Devo avere un token per usare il sito?**
 Il catalogo, la ricerca e la pagina del libro funzionano senza. Il token serve per le recensioni e quindi anche per le medie delle stelle e l'ordinamento per stelle.
+
+**Il mio token è visibile sul sito pubblicato?**
+No. Il token sta nelle variabili d'ambiente di Netlify e lo usa solo la funzione `comments`, sul server. Nel JavaScript che arriva al browser c'è solo l'indirizzo `/api/comments`.
 
 **Perché alcuni libri non hanno la descrizione?**
 La descrizione arriva da Google Books: se manca la chiave, se il limite giornaliero è esaurito o se Google non ha una descrizione per quell'ISBN, la pagina mostra "Descrizione non disponibile".
@@ -280,8 +311,11 @@ Su schermi più stretti di 768px "Mostra altri" carica 12 libri invece di 24, pe
 | Nella pagina del libro compare "le recensioni non sono disponibili al momento" | Manca il token: crea il file `.env` partendo da `.env.example`, incolla il token e riavvia `npm run dev`. |
 | Ho aggiunto il token ma l'errore resta | Vite legge il file `.env` solo all'avvio: ferma il server con `Ctrl + C` e rilancia `npm run dev`. |
 | Le card non mostrano le stelle | Le recensioni non sono arrivate: controlla il token e la connessione, poi guarda la console (F12). |
-| Compare sempre "Descrizione non disponibile" | Manca la chiave di Google Books o il limite è esaurito: aggiungi `VITE_GOOGLE_BOOKS_KEY` al file `.env` e riavvia `npm run dev`. |
-| In console compare "Google Books: HTTP 403" | La Books API non è attiva nel progetto di Google Cloud, oppure le limitazioni della chiave non includono `http://localhost:5173/*`. |
+| Compare sempre "Descrizione non disponibile" | Manca la chiave di Google Books o il limite è esaurito: aggiungi `GOOGLE_BOOKS_KEY` al file `.env` (online: alle variabili d'ambiente di Netlify) e riavvia `npm run dev`. |
+| In console compare "Google Books: HTTP 403" | La Books API non è attiva nel progetto di Google Cloud, oppure la chiave ha ancora la limitazione "Siti web": impostala su "Nessuna", perché la chiamata parte dal server. |
+| Online le recensioni non si caricano (errore 503) | Su Netlify manca `STRIVE_TOKEN`: aggiungilo in Site configuration → Environment variables e rifai il deploy. |
+| Ricaricando `/libro/...` su Netlify compare "Page not found" | Manca la regola `[[redirects]]` di `netlify.toml`: controlla che il file sia nella radice del repository. |
+| Con `npm run dev` le chiamate a `/api/...` danno 404 | Manca il plugin di Netlify: lancia `npm install` (o `npm install -D @netlify/vite-plugin`) e riavvia. |
 | Compare l'errore "HTTP 401" | Il token è scaduto o copiato male: copialo di nuovo dalla piattaforma Epicode. |
 | I font, il nuovo sfondo o il draghetto non si vedono | Il browser usa ancora la versione in cache: ricarica con `Ctrl + F5`. |
 | La tua lista è vuota su un altro browser | È normale: la lista è salvata nel `localStorage` del browser in cui l'hai creata. |

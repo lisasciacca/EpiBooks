@@ -1,0 +1,17 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# Come Netlify costruisce il sito: comando di build e cartella da pubblicare.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Funzioni serverless (cartella netlify/functions): esbuild le impacchetta, JSON del catalogo compreso.
+[functions]
+  node_bundler = "esbuild"
+
+# Pagine di React Router (/libro/..., /la-tua-lista): qualsiasi indirizzo che non è un file
+# riceve index.html, poi decide React Router. Le funzioni /api/... hanno il loro indirizzo e non passano di qui.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

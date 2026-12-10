@@ -1,7 +1,7 @@
 // Componente a funzione con gli hook (prima era una classe).
 import { useEffect, useState } from 'react';
 import { Alert, Button, Form, ListGroup, Spinner } from 'react-bootstrap';
-import { COMMENTS_URL, TOKEN, authHeaders } from '../config';
+import { COMMENTS_URL, jsonHeaders } from '../config';
 import { toStars } from '../ratings';
 import { useSettings } from '../settings/SettingsContext';
 import Loading from './Loading';
@@ -23,21 +23,13 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
     // Contatore per "Riprova": cambiandolo, l'effetto della GET riparte.
     const [reloadCount, setReloadCount] = useState(0);
 
-    // Senza token non si possono chiedere le recensioni. Il messaggio non va nello stato:
-    // si calcola a ogni render da TOKEN, che non cambia mai.
-    const tokenError = TOKEN ? null : t('reviews.tokenError');
-    // Il messaggio da mostrare: prima quello del token, altrimenti quello delle richieste.
-    const errorMessage = tokenError ?? fetchError;
+    // Il token ora sta sul server: se manca, la funzione risponde 503 e fetchError vale 'no-token'.
+    // Il testo si traduce qui, a ogni render, così segue la lingua scelta.
+    const errorMessage = fetchError === 'no-token' ? t('reviews.tokenError') : fetchError;
 
     // GET delle recensioni: parte quando il componente compare (= componentDidMount;
     // succede anche a ogni cambio di libro, grazie alla key) e con "Riprova".
     useEffect(() => {
-        if (!TOKEN) {
-            // Dettaglio tecnico solo in console; l'utente vede tokenError.
-            console.error('Manca VITE_API_TOKEN nel file .env (dopo averlo aggiunto, riavvia npm run dev)');
-            return;
-        }
-
         // Un controller per ogni esecuzione dell'effetto.
         const controller = new AbortController();
 
@@ -46,10 +38,12 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
             setIsLoading(true);
             setFetchError(null);
             try {
-                const response = await fetch(COMMENTS_URL + asin, {
-                    headers: authHeaders,
-                    signal: controller.signal,
-                });
+                const response = await fetch(`${COMMENTS_URL}/${asin}`, { signal: controller.signal });
+                // 503: alla funzione manca il token (dettaglio tecnico solo in console).
+                if (response.status === 503) {
+                    console.error('Manca STRIVE_TOKEN tra le variabili d\'ambiente (file .env in locale, pannello di Netlify online)');
+                    throw new Error('no-token');
+                }
                 // fetch non va in errore per un 404 o un 401: lo lanciamo noi.
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const data = await response.json();
@@ -82,7 +76,7 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
         try {
             const response = await fetch(COMMENTS_URL, {
                 method: 'POST',
-                headers: authHeaders,
+                headers: jsonHeaders,
                 // Campi chiesti dall'API; elementId è il libro selezionato in questo momento.
                 body: JSON.stringify({
                     comment,
@@ -115,9 +109,8 @@ function CommentArea({ asin, onLoaded, onAdded, onDeleted }) {
         setFetchError(null);
         setSuccessMessage(null);
         try {
-            const response = await fetch(COMMENTS_URL + commentId, {
+            const response = await fetch(`${COMMENTS_URL}/${commentId}`, {
                 method: 'DELETE',
-                headers: authHeaders,
             });
             // Se il server non l'ha cancellata, deve restare visibile.
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
