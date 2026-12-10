@@ -4,7 +4,7 @@ import BookCard from './BookCard';
 // "Visti di recente": gli ultimi libri aperti, dal più recente.
 // Non ha uno stato suo: la lista vive in Catalog e arriva qui con le props (stato elevato);
 // onSelect e onClear sono funzioni del padre.
-function RecentlyViewed({ books, selected, onSelect, onClear }) {
+function RecentlyViewed({ books, onSelect, onClear }) {
     // Nessun libro visto: la sezione non compare (restituire null non disegna niente).
     if (books.length === 0) return null;
 
@@ -32,7 +32,7 @@ function RecentlyViewed({ books, selected, onSelect, onClear }) {
                         className={index >= 3 ? 'd-none d-md-block' : index >= 2 ? 'd-none d-sm-block' : undefined}
                     >
                         {/* coverOnly: qui basta la copertina */}
-                        <BookCard book={book} isSelected={selected === book.asin} onSelect={onSelect} coverOnly />
+                        <BookCard book={book} onSelect={onSelect} coverOnly />
                     </Col>
                 ))}
             </Row>

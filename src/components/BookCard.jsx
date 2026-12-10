@@ -1,26 +1,20 @@
 import { Card } from 'react-bootstrap';
+import StarRating from './StarRating';
 
-// Creato fuori dal componente, così non viene ricreato a ogni render.
-const euro = new Intl.NumberFormat('it-IT', {
-    style: 'currency',
-    currency: 'EUR',
-});
-
-// Card di un libro. Il libro selezionato vive nello stato del padre (Catalog):
-// la card lo riceve con isSelected e, al clic, chiama onSelect per avvisare il padre.
+// Card di un libro: al clic chiama onSelect per avvisare il padre (Catalog), che apre la pagina del libro.
 // I dati scendono con le props, gli eventi risalgono con le funzioni.
-// coverOnly (facoltativa, di default false): mostra solo la copertina, senza titolo e prezzo.
-function BookCard({ book, isSelected, onSelect, coverOnly = false }) {
+// coverOnly (facoltativa, di default false): mostra solo la copertina, senza titolo e stelle.
+// rating: media delle stelle del libro; showRating è false finché le recensioni non sono arrivate.
+function BookCard({ book, onSelect, rating, showRating = true, coverOnly = false }) {
     return (
-        // book-card-selected (App.css): linea rossa sotto la card del libro selezionato.
         // tabIndex, role, aria-label e onKeyDown rendono la card usabile da tastiera (Invio o Spazio)
         // e con lo screen reader; preventDefault evita che lo Spazio faccia scorrere la pagina.
         <Card
-            className={isSelected ? 'book-card book-card-selected h-100' : 'book-card h-100'}
+            className='book-card h-100'
             style={{ cursor: 'pointer' }}
             tabIndex={0}
             role='button'
-            aria-label={`Recensioni di ${book.title}`}
+            aria-label={`Dettagli di ${book.title}`}
             // Solo copertina: il titolo completo compare passando il mouse
             title={coverOnly ? book.title : undefined}
             onClick={() => onSelect(book.asin)}
@@ -45,7 +39,7 @@ function BookCard({ book, isSelected, onSelect, coverOnly = false }) {
                     <Card.Title as='p' className='book-title fs-6 fw-normal mb-2' title={book.title}>
                         {book.title}
                     </Card.Title>
-                    <Card.Text>{euro.format(book.price)}</Card.Text>
+                    {showRating && <StarRating rating={rating} />}
                 </Card.Body>
             )}
         </Card>

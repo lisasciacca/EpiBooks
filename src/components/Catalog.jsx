@@ -1,9 +1,9 @@
 // Componente a funzione con gli hook (prima era una classe).
 import fantasy from '../data/fantasy.json'
 import { useState } from 'react';
-import { Alert, Button, Col, Form, InputGroup, Modal, Row } from 'react-bootstrap';
+import { useNavigate } from 'react-router';
+import { Alert, Button, Col, Form, InputGroup, Row } from 'react-bootstrap';
 import BookCard from './BookCard';
-import CommentArea from './CommentArea';
 import RecentlyViewed from './RecentlyViewed';
 
 // Card mostrate all'inizio e aggiunte a ogni "Mostra altri": 12 su mobile (sotto 768px), 24 sugli schermi più grandi.
@@ -32,26 +32,25 @@ const saveRecent = (list) => {
     }
 };
 
-function Catalog() {
-    const [order, setOrder] = useState('title'); // 'title' | 'asc' | 'desc'
+// ratings arriva da App: { asin: { average, count } }, oppure null finché le recensioni non sono arrivate.
+function Catalog({ ratings }) {
+    const [order, setOrder] = useState('title'); // 'title' | 'stars-desc' | 'stars-asc'
     const [search, setSearch] = useState('');
-    const [maxPrice, setMaxPrice] = useState(''); // '' = nessun limite
-    // Stato elevato: serve sia alle card sia alle recensioni.
-    const [selected, setSelected] = useState(null);
+    const [minStars, setMinStars] = useState(''); // '' = tutte
     // Quante card mostrare; la funzione passata a useState gira solo al primo render.
     const [visibleCount, setVisibleCount] = useState(getPageSize);
     // Libri visti di recente (asin), letti dal localStorage al primo render.
     const [recent, setRecent] = useState(loadRecent);
-    const [showReviews, setShowReviews] = useState(false); // modale delle recensioni aperta
+    // useNavigate restituisce una funzione che cambia pagina dal codice (come un Link, ma dopo un clic).
+    const navigate = useNavigate();
 
     // Passata alle BookCard come onSelect: la card la chiama con il suo asin.
     const selectBook = (asin) => {
-        setSelected(asin);
-        setShowReviews(true);
         // In cima ai visti di recente: tolto l'eventuale doppione, tagliato a MAX_RECENT, poi salvato.
         const next = [asin, ...recent.filter((a) => a !== asin)].slice(0, MAX_RECENT);
         setRecent(next);
         saveRecent(next);
+        navigate(`/libro/${asin}`);
     };
 
     const clearRecent = () => {
@@ -59,7 +58,8 @@ function Catalog() {
         saveRecent([]);
     };
 
-    const selectedBook = fantasy.find((book) => book.asin === selected);
+    // Media di un libro, o null se non ha recensioni (o non sono ancora arrivate).
+    const averageOf = (asin) => ratings?.[asin]?.average ?? null;
     // Da asin a libri completi; filter(Boolean) scarta eventuali asin non più presenti nel catalogo.
     const recentBooks = recent.map((asin) => fantasy.find((book) => book.asin === asin)).filter(Boolean);
 
@@ -72,12 +72,19 @@ function Catalog() {
         // includes('') è sempre true: con la ricerca vuota passano tutti.
         .filter((book) => book.title.toLowerCase().includes(search.toLowerCase()))
         // Number() perché il valore della select è una stringa.
-        .filter((book) => maxPrice === '' || book.price <= Number(maxPrice))
+        .filter((book) => minStars === '' || (averageOf(book.asin) ?? 0) >= Number(minStars))
         .toSorted((a, b) => {
             // localeCompare per le stringhe, la sottrazione per i numeri.
             if (order === 'title') return a.title.localeCompare(b.title);
-            if (order === 'asc') return a.price - b.price;
-            return b.price - a.price;
+            const avgA = averageOf(a.asin);
+            const avgB = averageOf(b.asin);
+            // I libri senza recensioni vanno sempre in fondo; tra loro, in ordine di titolo.
+            if (avgA === null && avgB === null) return a.title.localeCompare(b.title);
+            if (avgA === null) return 1;
+            if (avgB === null) return -1;
+            // A parità di media, vince il titolo.
+            const diff = order === 'stars-desc' ? avgB - avgA : avgA - avgB;
+            return diff || a.title.localeCompare(b.title);
         });
 
     return (
@@ -86,7 +93,7 @@ function Catalog() {
                 bg-body (lo sfondo del tema) copre le card che scorrono sotto;
                 filters-bar (App.css) la allarga per coprire anche l'ombra della card selezionata. */}
             <div className='filters-bar sticky-top bg-body py-2 mb-4'>
-                {/* Desktop: ricerca (spazio restante), prezzo e ordinamento affiancati.
+                {/* Desktop: ricerca (spazio restante), stelle e ordinamento affiancati.
                     Da 576px: ricerca sopra, prezzo e ordinamento sotto. Telefono: uno sotto l'altro. */}
                 <Row className='g-2 align-items-center mb-1'>
                     <Col xs={12} lg>
@@ -115,18 +122,20 @@ function Catalog() {
                     </Col>
 
                     <Col xs={12} sm={4} lg='auto'>
-                        <Form.Group controlId='maxPrice'>
-                            <Form.Label visuallyHidden>Prezzo massimo</Form.Label>
+                        <Form.Group controlId='minStars'>
+                            <Form.Label visuallyHidden>Stelle minime</Form.Label>
+                            {/* Disabilitato finché le recensioni non sono arrivate */}
                             <Form.Select
                                 size='sm'
                                 className='bar-input'
-                                value={maxPrice}
-                                onChange={(e) => { setMaxPrice(e.target.value); resetVisible(); }}
+                                value={minStars}
+                                disabled={!ratings}
+                                onChange={(e) => { setMinStars(e.target.value); resetVisible(); }}
                             >
-                                <option value=''>Prezzo: tutti</option>
-                                <option value='10'>Fino a 10 €</option>
-                                <option value='15'>Fino a 15 €</option>
-                                <option value='20'>Fino a 20 €</option>
+                                <option value=''>Stelle: tutte</option>
+                                <option value='3'>Almeno 3 ★</option>
+                                <option value='4'>Almeno 4 ★</option>
+                                <option value='5'>5 ★</option>
                             </Form.Select>
                         </Form.Group>
                     </Col>
@@ -147,19 +156,19 @@ function Catalog() {
                             </button>
                             <button
                                 type='button'
-                                className={order === 'asc' ? 'sort-link active' : 'sort-link'}
-                                aria-pressed={order === 'asc'}
-                                onClick={() => { setOrder('asc'); resetVisible(); }}
+                                className={order === 'stars-desc' ? 'sort-link active' : 'sort-link'}
+                                aria-pressed={order === 'stars-desc'}
+                                onClick={() => { setOrder('stars-desc'); resetVisible(); }}
                             >
-                                Prezzo ↑
+                                Stelle ↓
                             </button>
                             <button
                                 type='button'
-                                className={order === 'desc' ? 'sort-link active' : 'sort-link'}
-                                aria-pressed={order === 'desc'}
-                                onClick={() => { setOrder('desc'); resetVisible(); }}
+                                className={order === 'stars-asc' ? 'sort-link active' : 'sort-link'}
+                                aria-pressed={order === 'stars-asc'}
+                                onClick={() => { setOrder('stars-asc'); resetVisible(); }}
                             >
-                                Prezzo ↓
+                                Stelle ↑
                             </button>
                         </div>
                     </Col>
@@ -168,14 +177,14 @@ function Catalog() {
                 {/* Contatore a sinistra, indicazione a destra */}
                 <div className='d-flex justify-content-between flex-wrap column-gap-3 small text-secondary'>
                     <p className='mb-0'>{books.length} libri trovati</p>
-                    <p className='mb-0'>Clicca su un libro per leggere o scrivere una recensione</p>
+                    <p className='mb-0'>Clicca su un libro per i dettagli e le recensioni</p>
                 </div>
             </div>
 
             {books.length === 0 ? (
                 <Alert variant='info' className='d-flex justify-content-between align-items-center flex-wrap gap-2'>
                     <span>Nessun libro trovato con questi filtri.</span>
-                    <Button variant='outline-light' size='sm' onClick={() => { setSearch(''); setMaxPrice(''); resetVisible(); }}>
+                    <Button variant='outline-light' size='sm' onClick={() => { setSearch(''); setMinStars(''); resetVisible(); }}>
                         Azzera filtri
                     </Button>
                 </Alert>
@@ -190,7 +199,8 @@ function Catalog() {
                                 {/* onSelect riceve la funzione, non la chiama: lo farà la card al clic */}
                                 <BookCard
                                     book={book}
-                                    isSelected={selected === book.asin}
+                                    rating={ratings?.[book.asin]}
+                                    showRating={ratings !== null}
                                     onSelect={selectBook}
                                 />
                             </Col>
@@ -217,25 +227,7 @@ function Catalog() {
                 </>
             )}
 
-            <RecentlyViewed
-                books={recentBooks}
-                selected={selected}
-                onSelect={selectBook}
-                onClear={clearRecent}
-            />
-
-            {/* Modale delle recensioni. scrollable: scorre il corpo, la X resta in alto.
-                Chiudendola CommentArea viene smontata; riaprendola ricarica le recensioni. */}
-            <Modal show={showReviews} onHide={() => setShowReviews(false)} centered size='lg' scrollable>
-                {/* align-items-start: X in alto anche con un titolo su due righe */}
-                <Modal.Header closeButton className='align-items-start'>
-                    <Modal.Title as='h2' className='fs-5'>
-                        <span className='font-fantasy'>Recensioni:</span> {selectedBook?.title}
-                    </Modal.Title>
-                </Modal.Header>
-                {/* CommentArea porta con sé il corpo (recensioni e copertina) e il piede (form) della modale */}
-                {selected && <CommentArea key={selected} asin={selected} book={selectedBook} />}
-            </Modal>
+            <RecentlyViewed books={recentBooks} onSelect={selectBook} onClear={clearRecent} />
         </section>
     );
 }

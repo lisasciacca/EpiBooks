@@ -10,3 +10,9 @@ export const authHeaders = {
     Authorization: `Bearer ${TOKEN}`,
     'Content-Type': 'application/json',
 };
+
+// Google Books: dati del libro (descrizione, autore, pagine...) cercati per ISBN; l'asin è l'ISBN-10.
+export const BOOKS_URL = 'https://www.googleapis.com/books/v1/volumes?q=isbn:';
+
+// Chiave facoltativa: senza, Google usa un limite giornaliero condiviso che spesso è già esaurito.
+export const GOOGLE_KEY = import.meta.env.VITE_GOOGLE_BOOKS_KEY;
