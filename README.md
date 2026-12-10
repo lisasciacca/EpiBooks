@@ -40,14 +40,14 @@ L'applicazione è scritta in React con componenti a funzione e hook, e usa i com
 - **Contatore e "Azzera filtri"**: Il numero di libri trovati si aggiorna a ogni filtro; se nessun libro corrisponde compare un avviso con il pulsante per azzerare i filtri.
 - **Barra dei filtri fissa**: Ricerca, "Mostra", ordinamento e contatore restano in cima allo schermo mentre si scorre il catalogo (`sticky-top`).
 - **Pagina del libro**: Cliccando un libro si apre la sua pagina (`/libro/:asin`) con copertina, autore, media delle stelle, **prezzo di copertina**, genere, editore, anno, pagine e **descrizione**; i dati extra arrivano dalla Google Books API cercando l'ISBN del libro.
-- **Recensioni nella pagina del libro**: Sotto i dettagli ci sono le recensioni (GET), il form per scriverne una nuova (POST) e il pulsante per eliminarle (DELETE); tutte le richieste passano dalla funzione serverless `comments`, che aggiunge il token sul server. Dopo un invio o un'eliminazione la media del libro si aggiorna subito.
+- **Recensioni nella pagina del libro**: Sotto i dettagli ci sono le recensioni (GET), il form per scriverne una nuova (POST) e il pulsante ❌ per eliminare (DELETE), che compare solo sulle recensioni scritte da quel browser; al posto dell'email dell'autore c'è "La tua recensione" oppure "Lettore di EpiBooks". Tutte le richieste passano dalla funzione serverless `comments`, che aggiunge il token sul server. Dopo un invio o un'eliminazione la media del libro si aggiorna subito.
 - **La tua lista**: Dalla pagina del libro i pulsanti "♡ Da leggere" e "✓ Letto" salvano il libro in una delle due liste (un libro sta in una sola). La pagina "La tua lista" (`/la-tua-lista`, nella navbar) mostra le due sezioni con le card; in fondo a ogni card due interruttori spostano il libro nell'altra lista o, se già attivi, lo tolgono. Nel catalogo i libri letti hanno il nastro rosso "Letto" sull'angolo e quelli da leggere un cuore. La lista è salvata nel `localStorage`.
 - **Italiano e inglese**: Il pulsante in alto a destra ("EN" o "IT") cambia la lingua di tutta l'interfaccia, comprese le scritte lette solo dallo screen reader, e il formato di numeri e prezzi (4,2 → 4.2); la scelta resta salvata. Titoli, recensioni e descrizioni restano nella loro lingua.
 - **Modalità accessibilità**: L'interruttore "Accessibilità" in alto a destra attiva testo più grande, il font Atkinson Hyperlegible Next, contrasto alto (testi bianchi su fondo nero, focus giallo), niente animazioni e link sottolineati. Parte accesa da sola se nel sistema è attivo "aumenta contrasto" e la scelta resta salvata.
-- **Navigazione**: Gestita con React Router: il logo e "Home" riportano al catalogo, la voce attiva della navbar è sottolineata, "← Torna al catalogo" torna indietro dalla pagina del libro e gli indirizzi inesistenti mostrano "Pagina non trovata".
+- **Navigazione**: Gestita con React Router: il logo e "Home" riportano al catalogo, la voce attiva della navbar è sottolineata; su telefono i link Home e La tua lista stanno in una barra fissa in basso, con le icone, come nelle app; "← Torna al catalogo" torna indietro dalla pagina del libro e gli indirizzi inesistenti mostrano "Pagina non trovata".
 - **Valutazione a stelle**: Il voto si sceglie con cinque stelle cliccabili, usabili anche da tastiera, e le recensioni mostrano il voto in stelle.
 - **Caricamento ed errori**: Spinner durante il caricamento, messaggio "Nessuna recensione" quando la lista è vuota, avviso con il pulsante "Riprova" in caso di errore.
-- **Mostra altri**: All'inizio si vedono 24 libri (12 su mobile); il pulsante "Mostra altri" ne aggiunge altrettanti fino alla fine del catalogo.
+- **Mostra altri**: All'inizio si vedono 24 libri (12 su mobile); il pulsante "Mostra altri" ne aggiunge altrettanti fino alla fine del catalogo. Su computer, dopo il primo "Mostra altri", nella barra dei filtri compare "↑ Torna su", che riporta in cima e rimette il focus sulla ricerca.
 - **Visti di recente**: Sotto il catalogo compaiono le copertine degli ultimi 6 libri aperti, salvati nel `localStorage` così da ritrovarli anche dopo aver ricaricato la pagina.
 
 ## 🛠️ Tecnologie Utilizzate
@@ -128,7 +128,7 @@ browser ──▶ /api/comments ──▶ funzione su Netlify ──(token segre
 ├── public/                logo, draghetto, foto della hero e pattern di mattoni
 ├── src/
 │   ├── components/        componenti React: pagine (Catalog, BookDetail, MyList, NotFound),
-│   │                      card, stelle, recensioni, visti di recente, header e footer
+│   │                      card, stelle, recensioni, visti di recente, header, footer e barra in basso
 │   ├── data/              fantasy.json, i 150 libri del catalogo
 │   ├── settings/          Context di lingua e accessibilità
 │   ├── App.jsx            rotte, la tua lista e medie delle stelle
@@ -137,6 +137,7 @@ browser ──▶ /api/comments ──▶ funzione su Netlify ──(token segre
 │   ├── config.js          indirizzi delle funzioni /api
 │   ├── ratings.js         calcolo delle medie
 │   ├── myList.js          salvataggio della tua lista
+│   ├── myReviews.js       recensioni scritte da questo browser
 │   └── App.css            stili e modalità accessibilità (index.css: sfondo)
 ├── netlify.toml           build, funzioni e regola per le pagine di React Router
 ├── vite.config.js         plugin di React e di Netlify
@@ -156,7 +157,7 @@ L'applicazione è una **single page application** in React con **tre pagine** ge
 
 Il sito ha anche due indirizzi di **back-end**, gestiti da funzioni serverless di Netlify e non da React Router: `/api/comments` (recensioni) e `/api/books/:isbn` (dati di Google Books). `Header` e `Footer` stanno fuori dalle rotte e restano sempre visibili. Tutto il sito è una colonna alta almeno quanto lo schermo (`d-flex flex-column min-vh-100`) con le pagine dentro un `<main>` che si allarga, così il footer resta in fondo anche nelle pagine corte. Il layout usa i breakpoint di Bootstrap:
 
-- **Mobile (<768px)**: 2 libri per riga (3 da 576px); i filtri vanno a capo (ricerca sopra, "Mostra" e ordinamento sotto); la scritta "Accessibilità" accanto all'interruttore si nasconde sotto i 576px; "Mostra altri" carica 12 libri alla volta; nella pagina del libro la copertina sta sopra i dettagli, centrata (affiancata da 576px).
+- **Mobile (<768px)**: header su una riga (logo, EN e interruttore) e link nella barra fissa in basso (`BottomNav`), con l'etichetta di Netlify spostata sopra la barra; 2 libri per riga (3 da 576px); i filtri vanno a capo (ricerca sopra, "Mostra" e ordinamento sotto); la scritta "Accessibilità" accanto all'interruttore si nasconde sotto i 576px; "Mostra altri" carica 12 libri alla volta; nella pagina del libro la copertina sta sopra i dettagli, centrata (affiancata da 576px).
 - **Tablet (768px - 991px)**: 4 libri per riga; "Mostra altri" carica 24 libri alla volta; la frase della hero diventa più grande.
 - **Desktop (≥992px)**: Ricerca, "Mostra" e ordinamento su una sola riga; 5 libri per riga, 6 da 1200px.
 
@@ -169,7 +170,7 @@ Il numero di libri per riga è deciso dalle props della `Row` (`xs={2} sm={3} md
 * **`SettingsProvider`** (`main.jsx`)
   * **`BrowserRouter`**
     * **`App`** (`App.jsx`): `<div>` a colonna con `<main>`
-      * **`Header`**: `Navbar` con logo e nome in Cinzel Decorative (`Link` al catalogo), `NavLink` Home e La tua lista; a destra il pulsante lingua, l'interruttore accessibilità (`role="switch"`) e la zona `aria-live` che annuncia il cambio di lingua.
+      * **`Header`**: `Navbar` con logo e nome in Cinzel Decorative (`Link` al catalogo), `NavLink` Home e La tua lista (solo da 768px); a destra il pulsante lingua, l'interruttore accessibilità (`role="switch"`) e la zona `aria-live` che annuncia il cambio di lingua.
       * **`Routes`**:
         * `/` → **`Hero`** (titolo `<h1>`, linea rossa decorativa e frase di benvenuto) e **`Container`** con **`Catalog`**:
           * Barra dei filtri (`.filters-bar`): ricerca (`#search`), "Mostra" (`#show`), gruppo "Ordina per", contatore.
@@ -179,10 +180,11 @@ Il numero di libri per riga è deciso dalle props della `Row` (`xs={2} sm={3} md
         * `/libro/:asin` → **`Container`** con **`BookDetail`** (`<article>`):
           * Link "← Torna al catalogo"; se l'asin non esiste, "Libro non trovato" con il draghetto.
           * Copertina e dettagli: titolo `<h1>`, autore, **`StarRating`**, prezzo di copertina, pulsanti "Da leggere" e "Letto" (`aria-pressed`), lista `<dl>` con genere, editore, anno e pagine, descrizione (o **`Loading`**).
-          * `<section>` "Recensioni" con **`CommentArea`**: form (campo `#comment`, stelle di valutazione, "Invia"), **`Loading`**, **`ErrorAlert`**, conferma e lista delle recensioni (`ListGroup`).
+          * `<section>` "Recensioni" con **`CommentArea`**: form (campo `#comment`, stelle di valutazione, "Invia"), **`Loading`**, **`ErrorAlert`**, conferma e lista delle recensioni (`ListGroup`), con ❌ e "La tua recensione" solo su quelle scritte da questo browser.
         * `/la-tua-lista` → **`MyList`**: titolo `<h1>` e due `<section>` ("Da leggere" e "Letti") con le **`BookCard`** e, in fondo a ogni card, i due interruttori (`children` della card).
         * `*` → **`NotFound`**: "Pagina non trovata" con il draghetto e il link al catalogo.
       * **`Footer`**: copyright con l'anno corrente, crediti della foto e del draghetto.
+      * **`BottomNav`** (solo sotto i 768px): `<nav>` fissa in basso con i `NavLink` Home e La tua lista e le loro icone SVG.
 
 ---
 
@@ -192,10 +194,10 @@ I componenti sono tutti a funzione. Lo stato condiviso vive nel componente padre
 
 1. **Router (`main.jsx` e `App.jsx`)**: `BrowserRouter` avvolge tutta l'app e legge l'indirizzo del browser; in `App`, `Routes` sceglie quale `Route` mostrare. `Link` cambia pagina senza ricaricare il sito.
 2. **Medie delle stelle (`App.jsx` e `ratings.js`)**: All'avvio e a ogni ritorno al catalogo un `useEffect` fa una GET a `COMMENTS_URL` senza asin, che restituisce le recensioni di tutti i libri, comprese quelle nuove dei compagni. `useLocation` dice in quale pagina siamo (`isCatalog`) e un `useRef` (`hasLoaded`) evita di riscaricare tutto entrando nella pagina del libro; le medie vecchie restano visibili finché non arrivano le nuove. `getRatings` raggruppa le recensioni per `elementId` e calcola `{ average, count }` di ogni libro; le medie si ricalcolano a ogni render, senza un secondo stato. Nella pagina del libro, tre funzioni tengono la media allineata alla lista: `replaceBookComments` sostituisce le recensioni del libro con quelle appena scaricate da `CommentArea` (è avvolta in `useCallback` perché `CommentArea` la usa nel suo `useEffect`), mentre `addToRatings` e `removeFromRatings` aggiornano la media dopo una POST o una DELETE.
-3. **Catalogo (`Catalog.jsx`)**: Riceve `ratings` e riceve anche `getStatus` e tiene con `useState` i filtri (`search`, `show`, `order`), il numero di card visibili (`visibleCount`) e i visti di recente (`recent`). A ogni render calcola `books` con due `filter` (titolo e "Mostra", che usa `getStatus`) e un `toSorted`, che non modificano `fantasy.json`, e ne mostra le prime `visibleCount` con `slice`. Nell'ordinamento per stelle i libri senza recensioni vanno in fondo e, a parità di media, decide il titolo. `selectBook` aggiorna i visti di recente e poi apre la pagina del libro con `navigate('/libro/' + asin)`, la funzione restituita da `useNavigate`.
+3. **Catalogo (`Catalog.jsx`)**: Riceve `ratings` e riceve anche `getStatus` e tiene con `useState` i filtri (`search`, `show`, `order`), il numero di card visibili (`visibleCount`) e i visti di recente (`recent`). A ogni render calcola `books` con due `filter` (titolo e "Mostra", che usa `getStatus`) e un `toSorted`, che non modificano `fantasy.json`, e ne mostra le prime `visibleCount` con `slice`. Nell'ordinamento per stelle i libri senza recensioni vanno in fondo e, a parità di media, decide il titolo. `selectBook` aggiorna i visti di recente e poi apre la pagina del libro con `navigate('/libro/' + asin)`, la funzione restituita da `useNavigate`. "↑ Torna su" compare quando `visibleCount` supera 24: `backToTop` scorre in cima con `window.scrollTo` (morbido, immediato con "riduci movimento" o la modalità accessibilità) e porta il focus sul campo di ricerca tramite un `useRef` (`searchRef`), con `preventScroll`.
 4. **Card e stelle (`BookCard.jsx` e `StarRating.jsx`)**: La card riceve `book`, `rating`, `status`, `onSelect`, l'opzione `coverOnly` e, facoltativi, dei `children`. Al clic, o con Invio e Spazio grazie a `tabIndex`, `role="button"` e `onKeyDown` (raccolti nell'oggetto `openProps`), chiama `onSelect(book.asin)`. Con `status` mostra il nastro "Letto" o il cuore; con i `children` li mette in una barra in fondo e apre il libro solo dalla parte sopra, così i pulsanti non aprono anche il libro. `StarRating` arrotonda la media con `toStars` e mostra stelle piene e vuote, la media con una cifra decimale e il numero di recensioni.
 5. **Pagina del libro (`BookDetail.jsx`)**: `useParams` legge l'asin dall'indirizzo e il libro si cerca in `fantasy.json`. Un `useEffect` chiede i dati a Google Books con un `AbortController`; la risposta si salva insieme al suo asin (`{ asin, info }`), così cambiando libro i vecchi dati non vengono mostrati e non serve azzerare lo stato dentro l'effetto. Un secondo effetto riporta la pagina in cima con `window.scrollTo(0, 0)`.
-6. **Recensioni (`CommentArea.jsx`)**: Un `useEffect` con dipendenze `[asin, reloadCount, onLoaded]` fa la GET, passa le recensioni anche ad `App` con `onLoaded` e nella funzione di pulizia annulla la richiesta con un `AbortController`, così non arrivano recensioni del libro sbagliato. Il pulsante "Riprova" aumenta `reloadCount` per rieseguire l'effetto. `addComment` invia `comment`, `rate` ed `elementId` con una POST, aggiunge la risposta allo stato e chiama `onAdded`; `deleteComment` chiede conferma, fa la DELETE, toglie la recensione con `filter` e chiama `onDeleted`. `BookDetail` passa `key={asin}`: cambiando libro React ricrea il componente e il form riparte vuoto.
+6. **Recensioni (`CommentArea.jsx`)**: Un `useEffect` con dipendenze `[asin, reloadCount, onLoaded]` fa la GET, passa le recensioni anche ad `App` con `onLoaded` e nella funzione di pulizia annulla la richiesta con un `AbortController`, così non arrivano recensioni del libro sbagliato. Il pulsante "Riprova" aumenta `reloadCount` per rieseguire l'effetto. `addComment` invia `comment`, `rate` ed `elementId` con una POST, aggiunge la risposta allo stato e chiama `onAdded`; `deleteComment` chiede conferma, fa la DELETE, toglie la recensione con `filter` e chiama `onDeleted`. Lo stato `myReviews` (da `myReviews.js`, chiave `epibooks-my-reviews` nel `localStorage`) tiene gli `_id` delle recensioni scritte da questo browser: dopo la POST l'`_id` entra nell'elenco, dopo la DELETE ne esce, e solo quelle recensioni hanno il ❌ e la scritta "La tua recensione". È un controllo dell'interfaccia: il server non lo verifica. `BookDetail` passa `key={asin}`: cambiando libro React ricrea il componente e il form riparte vuoto.
 7. **Configurazione e funzioni serverless (`config.js` e `netlify/functions/`)**: `config.js` esporta solo gli indirizzi delle funzioni (`COMMENTS_URL = '/api/comments'`, `BOOKS_URL = '/api/books/'`) e `jsonHeaders`: nel codice del sito non c'è nessun segreto. Le funzioni hanno il loro indirizzo in `export const config` (`path` e `method`) e leggono token e chiave con `Netlify.env.get()`. `comments.mjs` controlla i dati prima di inoltrarli: legge solo libri del catalogo (importato da `fantasy.json`), aggiunge solo recensioni da 1 a 500 caratteri con voto da 1 a 5, elimina solo `_id` validi e rifiuta gli altri metodi; poi aggiunge l'header `Authorization: Bearer` e restituisce la risposta di Strive School così com'è. `books.mjs` chiede i dati a Google Books con la chiave e li fa tenere al browser per un giorno. Se alla funzione manca il token risponde 503 e `CommentArea` mostra un messaggio semplice all'utente e il dettaglio tecnico in console.
 8. **Visti di recente (`RecentlyViewed.jsx`)**: Riceve i libri già pronti e restituisce `null` se la lista è vuota. La lista è salvata nel `localStorage` con la chiave `epibooks-recent` da `loadRecent` e `saveRecent`, protette da `try/catch`.
 9. **La tua lista (`App.jsx`, `myList.js` e `MyList.jsx`)**: `App` tiene la lista `{ read, toRead }` con `useState(loadList)`. `getStatus(asin)` risponde `'read'`, `'toRead'` o `null`; `setBookStatus(asin, status)` toglie il libro da entrambe le liste, lo mette in cima a quella scelta (o in nessuna con `null`) e salva nel `localStorage` con la chiave `epibooks-list`. `BookDetail` e `MyList` ricevono `onStatusChange`: cliccando l'interruttore già acceso il libro esce dalla lista.
@@ -249,7 +251,13 @@ La descrizione arriva da Google Books: se manca la chiave, se il limite giornali
 Il catalogo viene smontato quando si apre la pagina di un libro, quindi il suo stato riparte da capo. I "Visti di recente" invece restano, perché sono salvati nel `localStorage`.
 
 **Le recensioni sono solo mie?**
-No. L'API è condivisa da tutta la classe: le recensioni scritte da chiunque sono visibili a tutti, e chiunque può eliminarle. Per questo il sito chiede conferma prima di eliminare.
+No. L'API è condivisa da tutta la classe: le recensioni scritte da chiunque sono visibili a tutti. Dal sito si possono eliminare solo quelle scritte con lo stesso browser, e prima di eliminare il sito chiede conferma.
+
+**Perché non vedo più il ❌ sulle mie recensioni?**
+Il sito riconosce le tue recensioni dal `localStorage` del browser in cui le hai scritte. Su un altro browser o dopo aver cancellato i dati del sito non le riconosce più. Anche le recensioni scritte prima di questa funzione non hanno il ❌.
+
+**Perché sotto le recensioni non c'è il nome dell'autore?**
+Dal sito le recensioni partono tutte dallo stesso token, quindi l'autore sarebbe sempre la stessa email, visibile a chiunque. Al suo posto c'è "La tua recensione" o "Lettore di EpiBooks".
 
 **Dove vengono salvati i "Visti di recente"?**
 Nel `localStorage` del browser, con la chiave `epibooks-recent`. Restano solo su quel browser e si cancellano con il pulsante "Cancella".
